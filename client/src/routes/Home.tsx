@@ -38,7 +38,7 @@ import { openEmailVerificationDialog } from "../utils/emailVerification";
 import ItemForm from "../components/ItemForm";
 import RecentNewsBanner from "../components/RecentNewsBanner";
 import AddressReminderDialog from "../components/AddressReminderDialog";
-import SearchBar from "../components/SearchBar";
+import SearchBar from "../utils/SearchBar";
 import { PageLoader } from "../components/LoadingState";
 
 const RecentCategoriesQuery = gql`
@@ -623,13 +623,13 @@ const HomePage: React.FC = () => {
                   <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
                     {i18n.language.toLowerCase().startsWith("en")
                       ? t(
-                          "home.newUserVillage.qrTitleEn",
-                          "Scan to use full App",
-                        )
+                        "home.newUserVillage.qrTitleEn",
+                        "Scan to use full App",
+                      )
                       : t(
-                          "home.newUserVillage.qrTitleZHTW",
-                          "掃描使用完整 App",
-                        )}
+                        "home.newUserVillage.qrTitleZHTW",
+                        "掃描使用完整 App",
+                      )}
                   </Typography>
                   <img
                     src={`/images/qr_${i18n.language.toLowerCase().startsWith("en") ? "en" : "zh"}.png`}

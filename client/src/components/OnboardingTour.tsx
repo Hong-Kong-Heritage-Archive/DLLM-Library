@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   Box,
   Backdrop,
@@ -29,6 +29,7 @@ export interface TourStep {
   description: string;
   position?: "top" | "bottom" | "left" | "right";
   highlightPadding?: number;
+  targetPath?: string;
 }
 
 interface OnboardingTourProps {
@@ -43,9 +44,11 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({
   onComplete,
 }) => {
   const { t } = useTranslation();
-  const [showTour, setShowTour] = useState(false);
+  const [isShowTour, setIsShowTour] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   // Define tour steps based on user state
   const guestSteps: TourStep[] = [
@@ -67,6 +70,16 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({
       ),
       position: "top",
     },
+    {
+      targetSelector: '[data-tour="how-to-borrow-card"]',
+      title: t("onboarding.guest.borrowingGuide.title", "Learn How to Borrow"),
+      description: t(
+        "onboarding.guest.borrowingGuide.description",
+        "Not sure how borrowing works? Open this guide to learn the five steps from request to handover."
+      ),
+      position: "bottom",
+      targetPath: "/news",
+    },
   ];
 
   const userSteps: TourStep[] = [
@@ -87,6 +100,17 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({
         "Have something to share? Click here to add your items to the community library for others to borrow."
       ),
       position: "bottom",
+      targetPath: "/",
+    },
+    {
+      targetSelector: '[data-tour="how-to-borrow-card"]',
+      title: t("onboarding.user.borrowingGuide.title", "Understand Borrowing Rules"),
+      description: t(
+        "onboarding.user.borrowingGuide.description",
+        "Read the five-step guide to see how requests, handovers, and returns work."
+      ),
+      position: "bottom",
+      targetPath: "/news",
     },
   ];
 
@@ -99,18 +123,18 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({
   // would cover it. It waits for their first visit to a general page instead.
   // The member tour points at Home's "view all" and "add item", so it only
   // starts on Home ("/" or "/home"), where those targets exist.
-  const { pathname } = useLocation();
   const tourAllowedHere = isLoggedIn && isVerified
-    ? pathname === "/" || pathname === "/home"
+    ? pathname === "/" || pathname === "/home" || pathname === "/news"
     : !pathname.startsWith("/item");
 
   // Check if onboarding should be shown
   useEffect(() => {
+    if (isShowTour) return;
     if (!tourAllowedHere) return;
     if (getCookie(cookieName)) return;
     // Small delay to ensure DOM elements are rendered
     const timer = setTimeout(() => {
-      setShowTour(true);
+      setIsShowTour(true);
       setCurrentStep(0);
     }, 1000);
     // Leaving the page before the delay ends cancels the tour for now.
@@ -120,12 +144,12 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({
   // If the person moves to a book page mid-tour, hide it without marking it
   // as seen, so it can show again on a general page.
   useEffect(() => {
-    if (!tourAllowedHere) setShowTour(false);
+    if (!tourAllowedHere) setIsShowTour(false);
   }, [tourAllowedHere]);
 
   // Update target element position when step changes
   useEffect(() => {
-    if (!showTour || steps.length === 0) return;
+    if (!isShowTour || steps.length === 0) return;
 
     const updateTargetPosition = () => {
       const step = steps[currentStep];
@@ -150,10 +174,14 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({
       window.removeEventListener("resize", updateTargetPosition);
       document.removeEventListener("scroll", updateTargetPosition, true);
     };
-  }, [showTour, currentStep, steps]);
+  }, [isShowTour, currentStep, steps]);
 
   const handleNext = () => {
     if (currentStep < steps.length - 1) {
+      const nextStep = steps[currentStep + 1];
+      if (nextStep.targetPath && pathname !== nextStep.targetPath) {
+        navigate(nextStep.targetPath);
+      }
       setCurrentStep(currentStep + 1);
     } else {
       handleComplete();
@@ -162,17 +190,22 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({
 
   const handlePrev = () => {
     if (currentStep > 0) {
+      const previousStep = steps[currentStep - 1];
+      if (previousStep.targetPath && pathname !== previousStep.targetPath) {
+        navigate(previousStep.targetPath);
+      }
       setCurrentStep(currentStep - 1);
     }
   };
 
   const handleComplete = () => {
+    navigate("/");
     setCookie(cookieName, "true", {
       expires: 365, // 1 year
       path: "/",
       sameSite: "Lax",
     });
-    setShowTour(false);
+    setIsShowTour(false);
     onComplete?.();
   };
 
@@ -180,7 +213,7 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({
     handleComplete();
   };
 
-  if (!showTour || steps.length === 0) {
+  if (!isShowTour || steps.length === 0) {
     return null;
   }
 
@@ -248,7 +281,7 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({
     <>
       {/* Dark overlay with hole for highlighted element */}
       <Backdrop
-        open={showTour}
+        open={isShowTour}
         sx={{
           zIndex: 9998,
           backgroundColor: alpha(semanticTokens.color.textPrimary, 0.7),
@@ -291,13 +324,13 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({
       )}
 
       {/* Tooltip */}
-      <Fade in={showTour}>
+      <Fade in={isShowTour}>
         <Paper
           elevation={8}
           sx={{
             position: "fixed",
             ...getTooltipPosition(),
-            width: 320,
+            width: 420,
             maxWidth: "calc(100vw - 32px)",
             p: 3,
             zIndex: 10000,

@@ -3,20 +3,13 @@ import {
   Box,
   Typography,
   IconButton,
-  CircularProgress,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
   Alert,
   Button,
-  Chip,
   Grid,
   Container,
   Paper,
-  Collapse,
   List,
   ListItem,
-  ListItemText,
   FormControlLabel,
   Checkbox,
   Select,
@@ -26,26 +19,23 @@ import {
 import {
   ArrowBack,
   LocationOn as LocationOnIcon,
-  Email as EmailIcon,
-  Person as PersonIcon,
-  Home as HomeIcon,
   Verified as VerifiedIcon,
-  Label as LabelIcon,
-  Storage as StorageIcon,
-  ExpandMore as ExpandMoreIcon,
-  Folder as FolderIcon,
   Share as ShareIcon,
 } from "@mui/icons-material";
 import { gql, useQuery } from "@apollo/client";
-import { User, Item, Category, Binder } from "../generated/graphql";
+import { User, Item } from "../generated/graphql";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { alpha } from "@mui/material/styles";
-import { calculateDistance, formatDistance } from "../utils/geoProcessor";
+import { calculateDistance } from "../utils/geoProcessor";
+import {
+  DEFAULT_CONTENT_RATING,
+  getContentRatingLabel,
+} from "../utils/contentRating";
 import BookSpinePreview from "./BookSpinePreview";
 import ItemPreview from "./ItemPreview";
 import PaginationControls from "./PaginationControls";
-// import { TagCloud } from "react-tagcloud";
+import BookshelfGrid from "./BookshelfGrid";
 import UpdateUser from "./UserProfile";
 import { USER_DETAIL_QUERY } from "../hook/user";
 import ContactMethods from "./ContactMethods";
@@ -93,20 +83,6 @@ const USER_ITEMS_QUERY = gql`
   }
 `;
 
-const USER_ITEMS_COUNT_QUERY = gql`
-  query TotalItemsByUser(
-    $userId: ID!
-    $category: [String!]
-    $isExchangePointItem: Boolean
-  ) {
-    totalItemsCountByUser(
-      userId: $userId
-      category: $category
-      isExchangePointItem: $isExchangePointItem
-    )
-  }
-`;
-
 interface UserDetailProps {
   userId: string | null;
   currentUser?: User | null;
@@ -125,21 +101,6 @@ const pageContainerMdSx = { py: 4 };
 const pageContainerLgSx = { py: 4 };
 const headerRowSx = { display: "flex", alignItems: "center", mb: 3 };
 const backIconButtonSx = { mr: 2 };
-const sectionTitleWithIconSx = { mb: 2, display: "flex", alignItems: "center" };
-const iconInlineSx = { mr: 1, verticalAlign: "middle" };
-const loadingCenterPaddedSx = {
-  display: "flex",
-  justifyContent: "center",
-  py: { xs: 0, sm: 2, md: 8 },
-};
-const resultHeaderRowSx = {
-  mb: 2,
-  display: "flex",
-  justifyContent: "space-between",
-  alignItems: "center",
-};
-const itemsGridSx = { mb: 3 };
-const paginationWrapSx = { mt: 4 };
 
 const UserDetail: React.FC<UserDetailProps> = ({
   userId,
@@ -160,8 +121,6 @@ const UserDetail: React.FC<UserDetailProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<string | null>(
     searchParams.get("category") || null,
   );
-  const [includeExchangePointItems, setIncludeExchangePointItems] =
-    useState<boolean>(true);
   // State for controlling UpdateUser dialog
   const [showUpdateUser, setShowUpdateUser] = useState(false);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
@@ -175,6 +134,7 @@ const UserDetail: React.FC<UserDetailProps> = ({
     data: userData,
     loading: userLoading,
     error: userError,
+    refetch: refetchUser,
   } = useQuery<{ user: User }>(USER_DETAIL_QUERY, {
     variables: { userId: userId! },
     skip: !userId,
@@ -186,14 +146,18 @@ const UserDetail: React.FC<UserDetailProps> = ({
   // Count for selected category (or total) comes free from itemCategory metadata
   const selectedCategoryCount = selectedCategory
     ? (userData?.user?.itemCategory?.find(
-        (c) => c.category === selectedCategory,
-      )?.count ?? ITEMS_PER_PAGE)
+      (c) => c.category === selectedCategory,
+    )?.count ?? 0)
     : null;
   const totalUserItemCount =
     userData?.user?.itemCategory?.reduce((sum, c) => sum + c.count, 0) ?? 0;
 
   // Both modes: backend-paginated with cache-first. Category count from metadata = total known, no count query.
-  const { data: itemsData, loading: itemsLoading } = useQuery<{
+  const {
+    data: itemsData,
+    loading: itemsLoading,
+    refetch: refetchItems,
+  } = useQuery<{
     itemsByUser: Item[];
   }>(USER_ITEMS_QUERY, {
     variables: {
@@ -201,7 +165,7 @@ const UserDetail: React.FC<UserDetailProps> = ({
       limit: ITEMS_PER_PAGE,
       offset: (itemsPage - 1) * ITEMS_PER_PAGE,
       category: selectedCategory ? [selectedCategory] : undefined,
-      isExchangePointItem: isExchangePointAdmin && includeExchangePointItems,
+      isExchangePointItem: isExchangePointAdmin,
     },
     fetchPolicy: "cache-first",
     skip: !userId,
@@ -220,21 +184,10 @@ const UserDetail: React.FC<UserDetailProps> = ({
       limit: ITEMS_PER_PAGE,
       offset: itemsPage * ITEMS_PER_PAGE,
       category: selectedCategory ? [selectedCategory] : undefined,
-      isExchangePointItem: isExchangePointAdmin && includeExchangePointItems,
+      isExchangePointItem: isExchangePointAdmin,
     },
     fetchPolicy: "cache-first",
     skip: !userId || !hasNextPageEstimate,
-  });
-
-  const { data: totalItemsData, loading: totalItemsLoading } = useQuery<{
-    totalItemsCountByUser: number;
-  }>(USER_ITEMS_COUNT_QUERY, {
-    variables: {
-      userId: userId!,
-      category: selectedCategory ? [selectedCategory] : undefined,
-      isExchangePointItem: isExchangePointAdmin && includeExchangePointItems,
-    },
-    skip: !userId || !selectedCategory, // Only query when category is selected
   });
 
   const profileShareUrl = useMemo(() => {
@@ -242,7 +195,7 @@ const UserDetail: React.FC<UserDetailProps> = ({
     return `${window.location.origin}/user/${userId}`;
   }, [userId]);
 
-  // Reset page when category changes or exchange point toggle changes
+  // Reset page when category changes
   useEffect(() => {
     setItemsPage(1);
     setSearchParams((prev) => {
@@ -250,7 +203,7 @@ const UserDetail: React.FC<UserDetailProps> = ({
       params.set("page", "1");
       return params;
     });
-  }, [selectedCategory, includeExchangePointItems]);
+  }, [selectedCategory]);
 
   const handleItemsPageChange = (newPage: number) => {
     setItemsPage(newPage);
@@ -264,73 +217,9 @@ const UserDetail: React.FC<UserDetailProps> = ({
 
   const handleItemCreated = () => {
     setShowItemForm(false);
-    // recentCategoriesRefetch();
-    // hotCategoriesRefetch();
-    // userPickedRefetch();
-    if (window.location.pathname === "/") {
-      window.location.reload();
-    }
-  };
-
-  const clearCategory = () => {
-    setSelectedCategory(null);
-    setItemsPage(1);
-    setSearchParams((prev) => {
-      const params = new URLSearchParams(prev);
-      params.delete("category");
-      params.set("page", "1");
-      return params;
-    });
-  };
-
-  const handleExchangePointItemsToggle = (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
-    setIncludeExchangePointItems(event.target.checked);
-  };
-
-  const isCurrentUser =
-    currentUser && userData?.user && currentUser.id === userData.user.id;
-
-  useEffect(() => {
-    if (!userData?.user) return;
-    setActiveTab(isCurrentUser ? "profile" : "bookshelf");
-  }, [isCurrentUser, userData?.user?.id]);
-
-  const handleUserCreated = () => {
-    setShowUpdateUser(false);
-    // Optionally refresh the page or refetch user data
-    window.location.reload();
-  };
-
-  // Calculate distance between current user and profile user
-  const getDistanceToUser = (): string | null => {
-    if (
-      !currentUser?.location?.latitude ||
-      !currentUser?.location?.longitude ||
-      !userData?.user?.location?.latitude ||
-      !userData?.user?.location?.longitude ||
-      isCurrentUser
-    ) {
-      return null;
-    }
-
-    const distance = calculateDistance(
-      currentUser.location.latitude,
-      currentUser.location.longitude,
-      userData.user.location.latitude,
-      userData.user.location.longitude,
+    void Promise.all([refetchUser(), refetchItems()]).catch((error) =>
+      console.error("Failed to refresh profile after item creation:", error),
     );
-
-    return formatDistance(distance);
-  };
-
-  const handleBack = () => {
-    if (onBack) {
-      onBack();
-    } else {
-      navigate(-1);
-    }
   };
 
   const handleItemClick = (itemId: string) => {
@@ -345,60 +234,33 @@ const UserDetail: React.FC<UserDetailProps> = ({
     setShowItemForm(true);
   };
 
-  // Format date for display
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString(undefined, {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
+  const isCurrentUser =
+    currentUser && userData?.user && currentUser.id === userData.user.id;
+
+  useEffect(() => {
+    if (!userData?.user) return;
+    setActiveTab(isCurrentUser ? "profile" : "bookshelf");
+  }, [isCurrentUser, userData?.user?.id]);
+
+  const handleUserCreated = () => {
+    setShowUpdateUser(false);
+    void refetchUser().catch((error) =>
+      console.error("Failed to refresh profile after update:", error),
+    );
+  };
+
+  const handleBack = () => {
+    if (onBack) onBack();
+    else navigate(-1);
   };
 
   // Prepare data for TagCloud component
   const tagCloudData: TagCloudData[] = userData?.user?.itemCategory
     ? userData.user.itemCategory.map((categoryItem) => ({
-        value: categoryItem.category,
-        count: categoryItem.count,
-      }))
+      value: categoryItem.category,
+      count: categoryItem.count,
+    }))
     : [];
-
-  // Custom renderer for TagCloud
-  const customRenderer = (tag: TagCloudData, size: number, color: string) => {
-    const isSelected = selectedCategory === tag.value;
-
-    return (
-      <Box
-        key={tag.value}
-        component="span"
-        sx={{
-          fontSize: `${size}px`,
-          color: isSelected ? semanticTokens.color.brandPrimary : color,
-          fontWeight: isSelected ? "bold" : "normal",
-          cursor: "pointer",
-          margin: "4px",
-          padding: "4px 8px",
-          borderRadius: "4px",
-          backgroundColor: isSelected
-            ? alpha(semanticTokens.color.brandPrimary, 0.1)
-            : "transparent",
-          border: isSelected
-            ? `2px solid ${semanticTokens.color.brandPrimary}`
-            : "1px solid transparent",
-          display: "inline-block",
-          transition: "all 0.2s ease-in-out",
-          "&:hover": {
-            transform: "scale(1.05)",
-            backgroundColor: isSelected
-              ? alpha(semanticTokens.color.brandPrimary, 0.2)
-              : alpha(semanticTokens.color.textPrimary, 0.05),
-          },
-        }}
-        title={`${tag.value} (${tag.count} items)`}
-      >
-        {tag.value} ({tag.count})
-      </Box>
-    );
-  };
 
   // Calculate distances for items
   const itemsWithDistance =
@@ -407,11 +269,11 @@ const UserDetail: React.FC<UserDetailProps> = ({
       distance:
         item.location && currentUser?.location
           ? calculateDistance(
-              item.location.latitude,
-              item.location.longitude,
-              currentUser.location.latitude,
-              currentUser.location.longitude,
-            )
+            item.location.latitude,
+            item.location.longitude,
+            currentUser.location.latitude,
+            currentUser.location.longitude,
+          )
           : 0,
     })) || [];
 
@@ -422,11 +284,11 @@ const UserDetail: React.FC<UserDetailProps> = ({
       distance:
         item.location && currentUser?.location
           ? calculateDistance(
-              item.location.latitude,
-              item.location.longitude,
-              currentUser.location.latitude,
-              currentUser.location.longitude,
-            )
+            item.location.latitude,
+            item.location.longitude,
+            currentUser.location.latitude,
+            currentUser.location.longitude,
+          )
           : 0,
     })) || [];
 
@@ -449,12 +311,12 @@ const UserDetail: React.FC<UserDetailProps> = ({
     );
   }
 
-  const sortedCategories = userData?.user?.itemCategory;
   const bookshelfTitle = isCurrentUser
     ? t("user.yourBookshelf", "Bookshelf")
     : t("user.otherUsersBookshelf", "{{name}}'s Bookshelf", {
-        name: userData?.user?.nickname || userData?.user?.email || "User",
-      });
+      name:
+        userData?.user?.nickname || t("user.member", "Member"),
+    });
   const pageLoading = userLoading || itemsLoading;
 
   return (
@@ -516,7 +378,10 @@ const UserDetail: React.FC<UserDetailProps> = ({
                     wordBreak: "break-word",
                   }}
                 >
-                  {userData.user.nickname || userData.user.email}
+                  {userData.user.nickname ||
+                    (isCurrentUser
+                      ? userData.user.email
+                      : t("user.member", "Member"))}
                 </Typography>
                 {userData.user.isVerified && (
                   <VerifiedIcon
@@ -666,34 +531,38 @@ const UserDetail: React.FC<UserDetailProps> = ({
                     {t("user.memberInformation", "MEMBER INFORMATION")}
                   </Typography>
                 </Box>
-                <Box
-                  sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    py: 0.75,
-                  }}
-                >
-                  <Typography variant="body2" color="text.secondary">
-                    {t("user.email", "Email")}
-                  </Typography>
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      fontWeight: 600,
-                      textAlign: "right",
-                      wordBreak: "break-word",
-                    }}
-                  >
-                    {userData.user.email}
-                  </Typography>
-                </Box>
-                <Box
-                  sx={{
-                    borderTop: `1px solid ${semanticTokens.color.borderSubtle}`,
-                    my: 0.5,
-                  }}
-                />
+                {isCurrentUser && (
+                  <>
+                    <Box
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        py: 0.75,
+                      }}
+                    >
+                      <Typography variant="body2" color="text.secondary">
+                        {t("user.email", "Email")}
+                      </Typography>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          fontWeight: 600,
+                          textAlign: "right",
+                          wordBreak: "break-word",
+                        }}
+                      >
+                        {userData.user.email}
+                      </Typography>
+                    </Box>
+                    <Box
+                      sx={{
+                        borderTop: `1px solid ${semanticTokens.color.borderSubtle}`,
+                        my: 0.5,
+                      }}
+                    />
+                  </>
+                )}
                 <Box
                   sx={{
                     display: "flex",
@@ -706,7 +575,11 @@ const UserDetail: React.FC<UserDetailProps> = ({
                     {t("user.joinedOn", "Joined")}
                   </Typography>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                    {formatDate(userData.user.createdAt)}
+                    {new Date(userData.user.createdAt).toLocaleDateString(undefined, {
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
+                    })}
                   </Typography>
                 </Box>
               </Box>
@@ -795,7 +668,7 @@ const UserDetail: React.FC<UserDetailProps> = ({
                     sx={{ fontWeight: 600, textAlign: "right" }}
                   >
                     {userData.user.contactMethods &&
-                    userData.user.contactMethods.length > 0
+                      userData.user.contactMethods.length > 0
                       ? t("user.seeDetails", "Available")
                       : t("user.notSet", "None added yet")}
                   </Typography>
@@ -875,7 +748,7 @@ const UserDetail: React.FC<UserDetailProps> = ({
                     sx={{ fontWeight: 600, textAlign: "right" }}
                   >
                     {userData.user.exchangePoints &&
-                    userData.user.exchangePoints.length > 0
+                      userData.user.exchangePoints.length > 0
                       ? <ExchangePointNames ids={userData.user.exchangePoints} />
                       : t("user.notSet", "None selected")}
                   </Typography>
@@ -936,7 +809,11 @@ const UserDetail: React.FC<UserDetailProps> = ({
                     {t("user.currentSetting", "Current setting")}
                   </Typography>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                    {t("contentRating.cat2b", "Category IIB")}
+                    {getContentRatingLabel(
+                      userData.user.visibleContentRating ??
+                      DEFAULT_CONTENT_RATING,
+                      t,
+                    )}
                   </Typography>
                 </Box>
               </Box>
@@ -994,7 +871,7 @@ const UserDetail: React.FC<UserDetailProps> = ({
                   >
                     {t("user.pinnedItems", "Pinned Items")}
                   </Typography>
-                  <Grid container spacing={{ xs: 1, sm: 1.5 }}>
+                  <BookshelfGrid spacing={{ xs: 1, sm: 1.5 }}>
                     {pinnedItemsWithDistance.map((item) => (
                       <Grid key={item.id} size={{ xs: 3, sm: 2, md: 2 }}>
                         {useBookSpine ? (
@@ -1008,7 +885,7 @@ const UserDetail: React.FC<UserDetailProps> = ({
                         )}
                       </Grid>
                     ))}
-                  </Grid>
+                  </BookshelfGrid>
                 </Box>
               )}
 
@@ -1078,7 +955,7 @@ const UserDetail: React.FC<UserDetailProps> = ({
 
                 {!itemsLoading && itemsWithDistance.length > 0 ? (
                   <>
-                    <Grid container spacing={{ xs: 1, sm: 1.5 }}>
+                    <BookshelfGrid spacing={{ xs: 1, sm: 1.5 }}>
                       {itemsWithDistance.map((item) => (
                         <Grid key={item.id} size={{ xs: 3, sm: 2, md: 2 }}>
                           {useBookSpine ? (
@@ -1095,7 +972,7 @@ const UserDetail: React.FC<UserDetailProps> = ({
                           )}
                         </Grid>
                       ))}
-                    </Grid>
+                    </BookshelfGrid>
 
                     <Box sx={{ mt: 2 }}>
                       <PaginationControls
@@ -1117,9 +994,9 @@ const UserDetail: React.FC<UserDetailProps> = ({
                     {isCurrentUser
                       ? t("item.noLentItems", "You currently have no items.")
                       : t(
-                          "user.noPinnedItemsUser",
-                          "This user hasn't added any items yet.",
-                        )}
+                        "user.noPinnedItemsUser",
+                        "This user hasn't added any items yet.",
+                      )}
                   </Typography>
                 )}
               </Box>
@@ -1175,9 +1052,7 @@ const UserDetail: React.FC<UserDetailProps> = ({
           initialAddress={userData.user?.address || ""}
           initialExchangePoints={userData.user?.exchangePoints}
           initialContactMethods={userData.user?.contactMethods || []}
-          initialVisibleContentRating={
-            (userData.user as any)?.visibleContentRating
-          }
+          initialVisibleContentRating={userData.user.visibleContentRating}
           onClose={() => setShowUpdateUser(false)}
         />
       )}
@@ -1188,9 +1063,8 @@ const UserDetail: React.FC<UserDetailProps> = ({
         profileUrl={profileShareUrl}
         displayName={
           userData?.user?.nickname ||
-          userData?.user?.email ||
-          userData?.user?.id ||
-          ""
+          (isCurrentUser ? userData?.user?.email : null) ||
+          t("user.member", "Member")
         }
       />
     </Container>

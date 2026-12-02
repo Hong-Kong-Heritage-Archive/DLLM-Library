@@ -102,6 +102,19 @@
     "cancel": "取消",
     "submit": "提交",
     "signInWithGoogle": "使用 Google 登入",
+    "confirmPassword": "確認密碼",
+    "passwordsDoNotMatch": "密碼不一致",
+    "passwordTooShort": "密碼至少需要 6 個字元",
+    "passwordRequirements": "至少 6 個字元",
+    "signInError": "登入失敗",
+    "signUpError": "建立帳戶失敗",
+    "resetPasswordError": "無法寄出重設密碼郵件",
+    "resetEmailSent": "重設密碼郵件已寄出！請查看收件匣。",
+    "resetPasswordInstructions": "輸入你的電子郵件地址，我們會寄送重設密碼連結。",
+    "resetPasswordInfo": "請聯絡支援以重設密碼。",
+    "createNewAccount": "建立新帳戶",
+    "alreadyHaveAccount": "已有帳戶？請取消上方勾選以登入。",
+    "needAccount": "需要帳戶？請勾選上方以註冊。",
     "googleSignInError": "Google 登入失敗"
   },
   "navigation": {
@@ -151,7 +164,8 @@
       "userPicked": "為你推薦",
       "newArrivals": "新番",
       "popular": "熱門項目"
-    }
+    },
+    "verifyHelper": "驗證後就可以借書和借出書。"
   },
   "onboarding": {
     "skip": "跳過",
@@ -188,6 +202,10 @@
       "news": {
         "title": "查看我們的新聞",
         "description": "了解社區公告、活動，並了解更多關於我們圖書館運作方式的資訊。"
+      },
+      "borrowingGuide": {
+        "title": "了解如何借書",
+        "description": "不確定怎麼借？打開這份指南，看看從申請到交接的五個步驟。"
       }
     },
     "user": {
@@ -198,6 +216,10 @@
       "addItem": {
         "title": "分享你的物品",
         "description": "有東西想分享？點擊這裡將你的物品添加到社區圖書館，供他人借閱。"
+      },
+      "borrowingGuide": {
+        "title": "認識借書流程",
+        "description": "閱讀這份五步指南，了解申請、交接和歸還的流程。"
       }
     }
   },
@@ -224,7 +246,18 @@
     "verifying": "驗證中...",
     "verify": "驗證",
     "later": "稍後再做",
-    "fallbackEmail": "你的電子郵件"
+    "fallbackEmail": "你的電子郵件",
+    "autoSentDescription": "我們已將 6 位數驗證碼寄到 {{email}}，請查看收件匣。",
+    "cardTitle": "驗證你的電子郵件",
+    "expiryNote": "驗證碼會在 10 分鐘後失效。",
+    "reason": "驗證電子郵件後，你就可以借書及借出書籍，也方便書友聯絡你。",
+    "resendShort": "重新寄出驗證碼",
+    "codeResent": "已寄出新的驗證碼。",
+    "goBack": "返回",
+    "blockingNote": "驗證完成前，不會送出或更改任何內容。",
+    "codeAlreadySent": "驗證碼已經寄出，請查看收件匣。",
+    "successMessage": "電子郵件已驗證，你現在可以借書及借出書籍。",
+    "done": "完成"
   },
   "common": {
     "name": "名稱",
@@ -242,6 +275,7 @@
     "or": "或",
     "none": "無",
     "discard": "放棄",
+    "confirm": "確認",
     "saving": "儲存中...",
     "close": "關閉",
     "edit": "編輯",
@@ -527,6 +561,19 @@
     "holder": "持有者",
     "detailsloading": "資料加載中",
     "requestToBorrow": "申請借閱",
+    "addExchangeLocation": "加入交收地點",
+    "meetAddressLabel": "交收地址",
+    "meetAddressPlaceholder": "街道地址或見面地點",
+    "meetAddressHelper": "輸入地址，然後在地圖確認位置。",
+    "meetAddressFind": "在地圖搜尋",
+    "meetAddressNotFound": "找不到這個地址，請檢查後再試。",
+    "meetAddressError": "處理地址失敗，請檢查網路後再試。",
+    "meetAddressConfirmTitle": "確認位置",
+    "meetAddressConfirmHelp": "如果標記位置正確，請使用這個地址；否則請修改上方地址後重新搜尋。",
+    "meetAddressUse": "確認並使用這個地址",
+    "meetAddressSaved": "已儲存並選為你的交收地址。",
+    "chooseMeetingPlaceHint": "選好交收地點後，即可送出請求。",
+    "missionStepPlace": "交收地點",
     "errorLoading": "載入物品資料時出現錯誤",
     "category": "#標籤",
     "language": "語言",
@@ -649,7 +696,33 @@
       "deleteSuccess": "已從佇列移除申請",
       "deleteError": "刪除申請失敗",
       "loadError": "載入申請佇列失敗：{{message}}",
-      "pageInfo": "{{from}}–{{to}}／共 {{total}}"
+      "pageInfo": "{{from}}–{{to}}／共 {{total}}",
+      "sendRequest": "送出請求",
+      "missionStepVerify": "驗證 email",
+      "missionStepSend": "檢查後送出",
+      "requestErrorVerification": "驗證 email 後就可以送出請求。",
+      "requestVerifyEmailButton": "驗證 email",
+      "requestVerifiedNowSend": "Email 已驗證，按「送出請求」就可以送出。",
+      "requestErrorCapacity": "這本書已經有 {{count}} 個請求等候。按 ♡ 加入你的書單，稍後再查看，或選擇其他書。",
+      "requestErrorUnavailable": "這本書已無法申請，可能已被移除或更改。",
+      "requestErrorOther": "無法送出請求。請檢查網路後再試一次，你寫好的內容會保留。",
+      "sendEmailsWho": "按「送出請求」會立即寄 email 通知 {{owner}}（物主）和 {{holder}}（持有者），你也會收到副本。",
+      "sendEmailsWhoSame": "按「送出請求」會立即寄 email 通知 {{owner}}（物主兼持有者），你也會收到副本。",
+      "requestSentTitle": "請求已送出",
+      "requestSentWho": "我們已寄 email 通知 {{owner}}（物主）和 {{holder}}（持有者），你也會收到副本。",
+      "requestSentWhoSame": "我們已寄 email 通知 {{owner}}。對方擁有並持有這本書，你也會收到副本。",
+      "requestSentWatchTitle": "請留意你的 email。",
+      "requestSentWatchBody": "物主批准後，你會收到通知，之後可用 email 安排交收。Email 由 BookGuide 寄出；找不到時請查看垃圾郵件資料夾。",
+      "requestSentHelp": "有問題？可以在 Signal 群組詢問我們。",
+      "emailTo": "寄給",
+      "roleOwnerShort": "（物主）",
+      "roleHolderShort": "（持有者）",
+      "roleOwnerAndHolderShort": "（物主兼持有者）",
+      "doneEditingDraft": "完成編輯",
+      "requestSentTrackTitle": "追蹤你的請求：",
+      "requestSentTrackBody": "點選上方的鈴鐺，開啟「我的交換」即可查看進度和請求剩餘時間。",
+      "requestEmailTitle": "你的借書 email",
+      "editShort": "編輯"
     }
   },
   "userProfile": {
@@ -672,6 +745,15 @@
     "geocodeError": "無法解析地址位置",
     "geocodeErrorTooltip": "地址解析失敗",
     "geocodeResolvedTooltip": "地址已解析",
+    "emailPlaceholder": "例如：user@example.com",
+    "whatsappPlaceholder": "例如：https://wa.me/1234567890",
+    "signalPlaceholder": "例如：https://signal.me/#p/+1234567890",
+    "telegramPlaceholder": "例如：https://t.me/username",
+    "emailHelper": "請輸入有效的電子郵件地址",
+    "whatsappHelper": "請輸入你的 WhatsApp 連結（https://wa.me/your-number）",
+    "signalHelper": "請輸入你的 Signal 連結（https://signal.me/#p/your-number）",
+    "telegramHelper": "請輸入你的 Telegram 連結（https://t.me/username）",
+    "socialHelper": "請輸入你的聯絡資訊",
     "contactMethods": {
       "title": "聯絡方法",
       "add": "添加聯絡方法",
@@ -789,7 +871,11 @@
     "exchangeInformation": "交換資訊",
     "exchangeAddress": "交換地址",
     "meetupContact": "面交聯絡方式",
-    "exchangePoints": "交換點",
+    "addContactMethod": "新增聯絡方式",
+    "profileUpdated": "個人資料已更新",
+    "changesSaved": "你的更改已儲存。",
+    "done": "完成",
+    "saveChanges": "儲存變更",
     "selected": "已選擇",
     "contentFilter": "內容過濾",
     "currentSetting": "目前設定",
@@ -807,7 +893,8 @@
     "shareProfileCopyMessageAndLink": "複製訊息與連結",
     "shareProfileCopiedMessageAndLink": "已複製訊息與連結！",
     "rootBinder": "根資料夾",
-    "noRootBinder": "此用戶尚未創建根資料夾。"
+    "noRootBinder": "此用戶尚未創建根資料夾。",
+    "addressNotSet": "交換地址未設定"
   },
   "transactions": {
     "title": "我的交換",
@@ -924,6 +1011,9 @@
     },
     "faceToFaceDiagramAlt": "面對面交換流程圖",
     "currentStatus": "當前狀態",
+    "closesOn": "{{date}} 自動關閉（剩 {{days}} 日）",
+    "closesWithinDay": "{{date}} 自動關閉，剩唔夠一日",
+    "closesExplain": "請求會喺送出後 14 日自動關閉。如果關閉咗，你可以再送一個新請求。",
     "legend": {
       "title": "圖例",
       "pending": "等答覆中",
@@ -1003,7 +1093,7 @@
       "step6Line1": "📸 收件者可拍照",
       "step6Line2": "點擊「已收到」",
       "faceToFace": "面對面",
-      "complete": "✓ 收件者成為新持有人",
+      "complete": "✓ 收件者成為新持有者",
       "returnNote": "🔄 歸還時：由物主向持有人提出請求（會自動批准）",
       "timeNote": "⏱ 請在 14 天內完成，逾期會自動失效"
     },

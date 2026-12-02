@@ -19,6 +19,7 @@ const FirstBorrowCard: React.FC = () => {
     <Box
       component="section"
       aria-labelledby="first-borrow-title"
+      data-tour="how-to-borrow-card"
       sx={{
         mb: 3,
         bgcolor: c.bgSurface,

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Button, Stack, TextField, Typography } from "@mui/material";
 import { MarkEmailUnread as MarkEmailUnreadIcon } from "@mui/icons-material";
-import BoldNames, { nameMarker } from "./BoldNames";
+import BoldNames, { nameMarker } from "../utils/BoldNames";
 
 import { useTranslation } from "react-i18next";
 import { auth } from "../firebase";

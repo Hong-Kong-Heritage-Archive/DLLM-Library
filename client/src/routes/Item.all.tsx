@@ -40,7 +40,7 @@ import { calculateDistance } from "../utils/geoProcessor";
 import { useNavigate } from "react-router";
 import PaginationControls from "../components/PaginationControls";
 import { translateCategory } from "../utils/categoryTranslation";
-import SearchBar from "../components/SearchBar";
+import SearchBar from "../utils/SearchBar";
 
 const ITEMS_QUERY = gql`
   query ItemsByLocation(
