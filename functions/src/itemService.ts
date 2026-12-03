@@ -1997,6 +1997,15 @@ export class ItemService {
       let lastDoc: firebase.firestore.QueryDocumentSnapshot | null = null;
       let processed = 0;
       var itemIndexMap: { [title: string]: string[] } = {};
+      // Per-item rating metadata for client-side SearchBar content-rating filters.
+      var itemMetaMap: {
+        [itemId: string]: {
+          contentRating: number;
+          contentRatingChecked: boolean;
+          shadowBanned: boolean;
+          ownerId: string;
+        };
+      } = {};
       const data = await db.collection("items").get();
       data.forEach((doc) => {
         const itemData = doc.data() as ItemModel;
@@ -2005,6 +2014,12 @@ export class ItemService {
           itemIndexMap[title] = [];
         }
         itemIndexMap[title].push(doc.id);
+        itemMetaMap[doc.id] = {
+          contentRating: itemData.contentRating ?? DEFAULT_CONTENT_RATING,
+          contentRatingChecked: itemData.contentRatingChecked ?? false,
+          shadowBanned: itemData.shadowBanned ?? false,
+          ownerId: itemData.ownerId || "",
+        };
         // console.debug(`Adding item ${doc.id} with title "${title}" to index`);
       });
       console.log(
@@ -2015,6 +2030,7 @@ export class ItemService {
       const gsUrl = await UploadJsonToGCS("item_index.zip", {
         lastBuildTime: lastBuildTime,
         index: itemIndexMap,
+        itemMeta: itemMetaMap,
       });
       let updateHostConfig: HostConfig =
         await this.systemService.getHostConfig();
