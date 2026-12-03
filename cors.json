@@ -1,6 +1,6 @@
 [
   {
-    "origin": ["http://localhost:3000", "https://dllm-libray.web.app/"],
+    "origin": ["http://localhost:3000", "https://dllm-libray.web.app/", "https://bookguide-staging.web.app/"],
     "method": ["GET", "HEAD", "PUT", "POST", "DELETE"],
     "responseHeader": ["Content-Type", "Access-Control-Allow-Origin", "x-goog-*"],
     "maxAgeSeconds": 3600

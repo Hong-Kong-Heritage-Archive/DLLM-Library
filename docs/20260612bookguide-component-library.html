@@ -1,0 +1,1937 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BookGuide — Component Library v2.0</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;600;700&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+/* ================================================================
+   BOOKGUIDE DESIGN SYSTEM — Component Library v1.0
+   "Hong Kong books. Keep them moving."
+   ================================================================ */
+
+:root {
+  /* ── Brand Primary Scale — Resistance Magenta ── */
+  --brand-50:  #fff0f6;
+  --brand-100: #fcd4e8;
+  --brand-200: #f8a8d0;
+  --brand-300: #f07ab5;
+  --brand-400: #e34a97;
+  --brand-500: #db036b;   /* ★ BRAND PRIMARY — notification pip */
+  --brand-600: #b3005a;   /* ★ FAB background */
+  --brand-700: #8a0047;   /* ★ City label, View All, links */
+  --brand-800: #5e0031;
+  --brand-900: #33001a;
+
+  /* ── Warm Paper Neutrals — LEGACY (--paper-*), retiring ── */
+  --paper-0:   #ffffff;     /* card surface */
+  --paper-50:  #faf7f4;     /* app background */
+  --paper-100: #f2ece5;     /* header surface */
+  --paper-150: #e6ddd3;     /* card borders, nav border */
+  --paper-200: #d4c8bc;     /* input borders */
+  --paper-300: #b8a89a;     /* tagline, placeholder */
+  --paper-400: #8f7b6e;     /* secondary text, metadata */
+  --paper-500: #6b5c50;     /* body text */
+  --paper-600: #4a3c32;     /* primary text */
+  --paper-700: #2e2420;     /* headings, book titles */
+  --paper-800: #1a1410;     /* deep dark */
+
+  /* ── Rosy Ink Scale — NEW primary neutral · anchored on #190609 (2019·06·09) ── */
+  --ink-950: #190609;   /* primary text, titles, gradient frame */
+  --ink-900: #321519;   /* secondary headings */
+  --ink-800: #502b30;   /* body text */
+  --ink-700: #70484d;   /* muted text, active icons */
+  --ink-600: #956a70;   /* captions, placeholder (large/non-critical) */
+  --ink-500: #b19599;   /* disabled text, strong border */
+  --ink-400: #cebbbd;   /* borders, dividers */
+  --ink-300: #e4d8da;   /* hairlines */
+  --ink-200: #f1e9ea;   /* hover, surface tint */
+  --ink-100: #f9f5f6;   /* faint wash, card surface, app background */
+
+  /* ── Semantic Tokens — revamp · ink-100 surface · white chrome · magenta = clickable ── */
+  --surface-app:     var(--ink-100);   /* #f9f5f6 — lighter body */
+  --surface-card:    #ffffff;
+  --surface-header:  #ffffff;          /* white chrome */
+  --surface-curator: var(--ink-200);   /* curator wrap band */
+  --header-border:   none;             /* shadow replaces stroke */
+  --nav-bg:          #ffffff;
+  --nav-border:      none;             /* shadow replaces stroke */
+  --nav-active:      var(--ink-950);   /* filled dark pill */
+  --nav-active-pill: var(--ink-950);
+  --nav-inactive:    var(--ink-600);    /* #956a70 — alive, tappable */
+  --fab-bg:          var(--brand-600);
+  --text-heading:    var(--ink-950);    /* #190609 */
+  --text-body:       var(--ink-800);    /* #502b30 */
+  --text-secondary:  var(--ink-700);    /* #70484d */
+  --text-tagline:    var(--ink-600);    /* #956a70 */
+  --text-link:       var(--brand-700);  /* magenta = clickable text */
+  --text-accent:     var(--brand-700);  /* city name, View All, links */
+  --border-subtle:   var(--ink-300);    /* #e4d8da */
+  --border-default:  var(--ink-400);    /* #cebbbd */
+
+  /* ── Status Colour Tokens ── */
+  /* Go — available / positive terminal */
+  --go-bg:    #e6f4ec; --go-fg:    #1a5c30;
+  /* Go2 — pass on (lighter green) */
+  --go2-bg:   #eef7f2; --go2-fg:   #2a7a48;
+  /* Act — action required (blue) */
+  --act-bg:   #e0ecf7; --act-fg:   #1a4a7a; --act-bd:   #b8d4f0;
+  /* Wait — amber */
+  --wait-bg:  #fef3d8; --wait-fg:  #7a5000;
+  /* Wait2 — softer amber */
+  --wait2-bg: #fef8ec; --wait2-fg: #8a6010;
+  /* Stop — red */
+  --stop-bg:  #fdecea; --stop-fg:  #8a1a1a;
+  /* Spec — teal (exchange) */
+  --spec-bg:  #e0f4f0; --spec-fg:  #0f6b56;
+  /* Spec2 — light teal (conditional) */
+  --spec2-bg: #eaf7f4; --spec2-fg: #1a7a62;
+  /* Gift — purple */
+  --gift-bg:  #f0e8f5; --gift-fg:  #5a2a6b;
+  /* Hot — orange (time-sensitive) */
+  --hot-bg:   #fef0e0; --hot-fg:   #8a4000;
+  /* Neu — neutral / grey */
+  --neu-bg:   #f2ece5; --neu-fg:   #6b5c50;
+}
+
+/* ── Reset & Base ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'IBM Plex Sans', sans-serif;
+  background: var(--paper-50);
+  color: var(--paper-600);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* ================================================================
+   PAGE CHROME
+   ================================================================ */
+
+/* ── Fixed sidebar nav ── */
+.sidebar {
+  position: fixed;
+  left: 0; top: 0; bottom: 0;
+  width: 220px;
+  background: var(--paper-100);
+  border-right: 1px solid var(--paper-150);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  z-index: 100;
+}
+.sidebar::-webkit-scrollbar { width: 3px; }
+.sidebar::-webkit-scrollbar-thumb { background: var(--paper-200); border-radius: 2px; }
+
+.sidebar-brand {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid var(--paper-150);
+  flex-shrink: 0;
+}
+.sidebar-brand h1 {
+  font-family: 'Noto Serif TC', serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--paper-700);
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+.sidebar-brand .tagline {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  color: var(--paper-400);
+  letter-spacing: 0.05em;
+  line-height: 1.5;
+}
+.sidebar-brand .version {
+  display: inline-block;
+  margin-top: 8px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  padding: 2px 7px;
+  background: var(--brand-100);
+  color: var(--brand-700);
+  border-radius: 20px;
+}
+
+.sidebar-nav { padding: 12px 0; flex: 1; }
+.nav-group-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--paper-300);
+  padding: 10px 20px 4px;
+}
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 20px;
+  font-size: 12px;
+  color: var(--paper-500);
+  text-decoration: none;
+  transition: color 0.12s, background 0.12s;
+  border-left: 2px solid transparent;
+}
+.nav-link:hover {
+  color: var(--paper-700);
+  background: var(--paper-150);
+}
+.nav-link.active {
+  color: var(--brand-700);
+  border-left-color: var(--brand-700);
+  background: var(--brand-50);
+  font-weight: 500;
+}
+.nav-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ── Main content ── */
+.main {
+  margin-left: 220px;
+  min-height: 100vh;
+}
+
+/* ── Page header ── */
+.page-header {
+  background: var(--paper-100);
+  border-bottom: 1px solid var(--paper-150);
+  padding: 48px 56px 40px;
+}
+.page-header .eyebrow {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--brand-600);
+  margin-bottom: 12px;
+}
+.page-header h1 {
+  font-family: 'Noto Serif TC', serif;
+  font-size: 38px;
+  font-weight: 700;
+  color: var(--paper-700);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  margin-bottom: 6px;
+}
+.page-header h1 em {
+  font-style: normal;
+  color: var(--brand-700);
+}
+.page-header .tagline {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: var(--paper-400);
+  letter-spacing: 0.06em;
+}
+
+/* ── Sections ── */
+.content { padding: 0 56px 80px; }
+
+.section {
+  padding-top: 56px;
+  border-top: 1px solid var(--paper-150);
+  margin-top: 56px;
+}
+.section:first-child { border-top: none; margin-top: 0; padding-top: 48px; }
+
+.section-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--paper-300);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.section-label::before {
+  content: '';
+  width: 14px; height: 1.5px;
+  background: var(--brand-600);
+  flex-shrink: 0;
+}
+.section-label::after {
+  content: '';
+  flex: 1; height: 1px;
+  background: var(--paper-150);
+}
+
+.section-title {
+  font-family: 'Noto Serif TC', serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--paper-700);
+  margin-bottom: 8px;
+  letter-spacing: -0.01em;
+}
+.section-intro {
+  font-size: 13px;
+  color: var(--paper-400);
+  line-height: 1.75;
+  max-width: 640px;
+  margin-bottom: 28px;
+}
+.section-intro strong { color: var(--paper-600); font-weight: 500; }
+.section-intro code {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  background: var(--paper-150);
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: var(--brand-700);
+}
+
+/* ── Sub-section ── */
+.sub-section { margin-bottom: 36px; }
+.sub-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--paper-400);
+  margin-bottom: 14px;
+}
+
+/* ================================================================
+   COLOUR SYSTEM
+   ================================================================ */
+
+/* Principle bar */
+.principle-bar {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin-bottom: 32px;
+}
+.p-block {
+  border-radius: 10px;
+  padding: 16px 12px;
+  text-align: center;
+  border: 1px solid var(--paper-150);
+  background: var(--paper-0);
+}
+.p-swatch {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  margin: 0 auto 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+}
+.p-name { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+.p-rule { font-size: 11px; color: var(--paper-400); line-height: 1.45; }
+
+/* Swatch rows */
+.swatch-row {
+  display: grid;
+  gap: 4px;
+}
+.scale-10 { grid-template-columns: repeat(10, 1fr); }
+.scale-11 { grid-template-columns: repeat(11, 1fr); }
+
+.swatch {
+  aspect-ratio: 1;
+  border-radius: 8px;
+  position: relative;
+  border: 1px solid rgba(0,0,0,0.05);
+  cursor: default;
+  transition: transform 0.12s;
+}
+.swatch:hover { transform: scale(1.08); z-index: 2; }
+.swatch.star { outline: 2px solid var(--paper-600); outline-offset: 2px; }
+.swatch-val {
+  position: absolute;
+  bottom: 5px; left: 0; right: 0;
+  text-align: center;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8px;
+  font-weight: 500;
+}
+.tooltip-sw {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%; transform: translateX(-50%);
+  background: var(--paper-700);
+  border-radius: 6px;
+  padding: 5px 9px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+  z-index: 20;
+  color: var(--paper-50);
+  line-height: 1.5;
+  text-align: center;
+}
+.swatch:hover .tooltip-sw { opacity: 1; }
+
+/* ================================================================
+   BADGE / PILL COMPONENTS
+   ================================================================ */
+
+.badge-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 6px;
+}
+
+.badge-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 14px;
+  background: var(--paper-0);
+  border: 1px solid var(--paper-150);
+  border-radius: 10px;
+  transition: border-color 0.12s;
+}
+.badge-row:hover { border-color: var(--paper-200); }
+
+/* Pill — passive property (ItemStatus) */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px 4px 7px;
+  border-radius: 5px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  min-width: 72px;
+  justify-content: center;
+  letter-spacing: 0.02em;
+}
+.pill svg { width: 11px; height: 11px; flex-shrink: 0; }
+
+/* Chip — action state (TransactionStatus) */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  min-width: 80px;
+  justify-content: center;
+  border: 1px solid transparent;
+}
+.chip svg { width: 12px; height: 12px; }
+
+/* Badge info block */
+.bi { flex: 1; min-width: 0; }
+.b-en { font-size: 12px; font-weight: 500; color: var(--paper-700); margin-bottom: 2px; }
+.b-zh { font-size: 11px; color: var(--paper-500); margin-bottom: 2px; }
+.b-def { font-size: 10px; color: var(--paper-400); line-height: 1.5; }
+.b-code {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  color: var(--paper-300);
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+.flag { color: var(--brand-600); }
+
+/* Colour classes for pills and chips */
+.c-go    { background: var(--go-bg);    color: var(--go-fg);   }
+.c-go2   { background: var(--go2-bg);   color: var(--go2-fg);  }
+.c-act   { background: var(--act-bg);   color: var(--act-fg);  border-color: var(--act-bd); }
+.c-wait  { background: var(--wait-bg);  color: var(--wait-fg); }
+.c-wait2 { background: var(--wait2-bg); color: var(--wait2-fg);}
+.c-stop  { background: var(--stop-bg);  color: var(--stop-fg); }
+.c-spec  { background: var(--spec-bg);  color: var(--spec-fg); }
+.c-spec2 { background: var(--spec2-bg); color: var(--spec2-fg);}
+.c-gift  { background: var(--gift-bg);  color: var(--gift-fg); }
+.c-hot   { background: var(--hot-bg);   color: var(--hot-fg);  }
+.c-neu   { background: var(--neu-bg);   color: var(--neu-fg);  }
+
+/* ================================================================
+   TOKEN TABLE
+   ================================================================ */
+.token-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.token-table th {
+  text-align: left;
+  padding: 8px 14px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--paper-400);
+  border-bottom: 1px solid var(--paper-150);
+  background: var(--paper-50);
+}
+.token-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--paper-100);
+  vertical-align: middle;
+  background: var(--paper-0);
+}
+.token-table tr:last-child td { border-bottom: none; }
+.token-table tr:hover td { background: var(--paper-50); }
+.t-name { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--brand-700); }
+.t-val  { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--paper-600); }
+.t-use  { font-size: 11px; color: var(--paper-400); }
+.t-chip { display: flex; align-items: center; gap: 8px; }
+.t-dot  { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.06); }
+
+/* ================================================================
+   TYPOGRAPHY SPECIMENS
+   ================================================================ */
+.type-specimen {
+  background: var(--paper-0);
+  border: 1px solid var(--paper-150);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+.type-row {
+  display: grid;
+  grid-template-columns: 180px 1fr 160px;
+  align-items: center;
+  gap: 24px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--paper-100);
+}
+.type-row:last-child { border-bottom: none; }
+.type-meta .tm-role {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand-600);
+  margin-bottom: 4px;
+}
+.type-meta .tm-spec {
+  font-size: 10px;
+  color: var(--paper-400);
+  line-height: 1.5;
+}
+.type-spec-right {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  color: var(--paper-300);
+  text-align: right;
+  line-height: 1.7;
+}
+
+/* ================================================================
+   NAVIGATION COMPONENT
+   ================================================================ */
+.nav-spec {
+  background: var(--paper-0);
+  border: 1px solid var(--paper-150);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.nav-preview {
+  background: rgba(255,255,255,.96);
+  box-shadow: 0 -1px 4px rgba(25,6,9,.06);
+  display: flex;
+  padding: 10px 0 14px;
+  border-radius: 10px;
+}
+.nav-tab-preview {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.nav-icon-wrap-preview {
+  width: 46px; height: 30px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 15px;
+}
+.nav-tab-preview.is-active .nav-icon-wrap-preview { background: #190609; }
+.nav-tab-preview svg { width: 21px; height: 21px; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.nav-tab-preview.is-active svg { stroke: #f9f5f6; }
+.nav-tab-preview:not(.is-active) svg { stroke: #956a70; }
+.nav-tab-label { font-size: 11px; }
+.nav-tab-preview.is-active .nav-tab-label { color: #190609; font-weight: 600; }
+.nav-tab-preview:not(.is-active) .nav-tab-label { color: #956a70; }
+
+/* ================================================================
+   BROWSE CARD COMPONENT
+   ================================================================ */
+
+/* ── 2-column grid ── */
+.cards-showcase {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.book-card {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--paper-150);
+  box-shadow: 0 2px 8px rgba(46,36,32,0.12);
+  /* Card IS the cover — no separate meta strip */
+}
+
+/* ── Cover — full card face, 2:3 ratio matches real app screenshot ── */
+.book-cover {
+  width: 100%;
+  aspect-ratio: 2/3;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Background fill / photo placeholder */
+.book-cover-bg {
+  position: absolute; inset: 0;
+}
+
+/* Real user photo — object-fit cover */
+.book-cover img {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover; display: block;
+}
+
+/*
+  Gradient overlay — matches real app screenshot:
+  Top: fully transparent so photo shows clearly
+  Bottom 45%: deep dark ensuring white title + frosted tags
+  are legible on ANY user-uploaded photo colour
+*/
+.book-cover-grad {
+  position: absolute; inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(249,245,246,0.97)  0%,
+    rgba(249,245,246,0.60) 45%,
+    transparent             70%
+  );
+  z-index: 1;
+}
+
+/* ── Status badge — top-right, stamp ── */
+.book-status {
+  position: absolute; top: 7px; right: 7px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 11px; font-weight: 500;
+  z-index: 3; line-height: 1.4;
+  backdrop-filter: blur(4px);
+  display: inline-flex; align-items: center; gap: 3px;
+  white-space: nowrap;
+}
+.book-status svg { width: 11px; height: 11px; flex-shrink: 0; }
+
+/* ── Content rating — top-left, official HK SVG icon ── */
+.book-cr-icon {
+  position: absolute; top: 8px; left: 8px;
+  width: 26px; height: 26px;
+  z-index: 3;
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,0.7));
+}
+
+/* ── Title + tags — inside cover, on gradient ── */
+.book-cover-meta {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  padding: 10px 10px 10px;
+  z-index: 2;
+}
+.book-title {
+  font-family: 'Noto Serif TC', serif;
+  font-size: 12px; font-weight: 700;
+  color: #190609;
+  line-height: 1.35;
+  margin-bottom: 5px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.book-tags {
+  display: flex; gap: 3px;
+  flex-wrap: nowrap; overflow: hidden;
+  align-items: center;
+}
+.btag {
+  padding: 1px 5px;
+  background: #e4d8da;
+  border-radius: 4px;
+  font-size: 10px; color: #502b30;
+  white-space: nowrap;
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-weight: 500;
+}
+.btag.mem-64 { background: rgba(137,6,4,.12); color: #890604; }
+.btag.mem-umb { background: rgba(20,9,40,.12); color: #140928; }
+.btag.mem-nsl { background: rgba(32,6,48,.12); color: #200630; }
+.btag-more {
+  font-size: 10px; color: #956a70;
+  flex-shrink: 0;
+}
+
+/* ================================================================
+   WELCOME BOARD
+   ================================================================ */
+.welcome-preview {
+  background: #f9f5f6;
+  border-radius: 10px;
+  padding: 22px 22px 16px;
+  max-width: 400px;
+  margin-bottom: 20px;
+}
+.welcome-greeting {
+  font-family: 'Noto Serif TC', serif;
+  font-weight: 700; font-size: 22px;
+  line-height: 1.3;
+}
+.welcome-body {
+  font-size: 14px; color: #70484d;
+  line-height: 1.55; margin-top: 6px;
+}
+
+/* ================================================================
+   CURATOR STRIP
+   ================================================================ */
+.curator-preview {
+  background: #f1e9ea;
+  border-radius: 10px;
+  padding: 18px 22px;
+  max-width: 400px;
+  margin-bottom: 20px;
+}
+.curator-title-demo {
+  font-family: 'Noto Serif TC', serif;
+  font-weight: 700; font-size: 18px;
+  color: #190609;
+}
+.curator-note-demo {
+  font-family: 'Noto Serif TC', serif;
+  font-size: 13px; color: #70484d;
+  margin-top: 5px; line-height: 1.5;
+}
+.curator-cards-placeholder {
+  display: flex; gap: 10px; margin-top: 14px; overflow: hidden;
+}
+.curator-card-placeholder {
+  width: 90px; height: 125px;
+  background: #fff; border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(25,6,9,.06);
+  flex-shrink: 0;
+}
+
+/* ================================================================
+   SECTION TABS
+   ================================================================ */
+.tabs-preview {
+  background: #f9f5f6;
+  border-radius: 10px;
+  padding: 20px 22px 16px;
+  max-width: 400px;
+  margin-bottom: 20px;
+}
+.tabs-menu-demo {
+  display: flex; gap: 22px;
+}
+.tabs-menu-demo .tab-demo {
+  font-family: 'Noto Serif TC', serif;
+  font-size: 16px; font-weight: 700;
+  color: #956a70;
+  padding-bottom: 10px;
+  position: relative;
+  white-space: nowrap;
+}
+.tabs-menu-demo .tab-demo.is-active { color: #190609; }
+.tabs-menu-demo .tab-demo.is-active::after {
+  content: ''; position: absolute;
+  bottom: 0; left: 0;
+  width: 100%; height: 2.5px;
+  border-radius: 2px; background: #190609;
+}
+.tabs-sep-demo {
+  height: 1px; background: #e4d8da;
+  margin: 0 0 10px;
+}
+.tabs-grid-placeholder {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.tabs-grid-placeholder .tg-card {
+  aspect-ratio: 1/1.46;
+  background: #fff; border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(25,6,9,.06);
+}
+
+/* ================================================================
+   HEADER COMPONENT
+   ================================================================ */
+.header-preview {
+  background: #ffffff;
+  border-radius: 10px;
+  overflow: hidden;
+  max-width: 400px;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 4px rgba(25,6,9,.06);
+}
+.header-inner {
+  padding: 12px 18px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.header-name {
+  font-family: 'Noto Serif TC', serif;
+  font-size: 18px; font-weight: 700;
+  color: #190609; line-height: 1;
+  display: flex; align-items: baseline; gap: 7px;
+}
+.header-name em { font-style: normal; color: #db036b; font-weight: 600; font-size: 18px; }
+.header-tagline-line {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px; color: #956a70;
+  letter-spacing: 0.04em; margin-top: 3px;
+}
+.header-right { display: flex; align-items: center; gap: 12px; }
+.lang-btn {
+  border: 1px solid #e4d8da;
+  border-radius: 14px; padding: 4px 9px;
+  font-size: 11px; color: #70484d;
+  background: #ffffff;
+}
+.bell-btn {
+  width: 24px; height: 30px;
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+}
+.bell-btn svg { width: 20px; height: 20px; fill: none; stroke: #70484d; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.notif-pip {
+  position: absolute; top: 3px; right: 3px;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--brand-500);
+  border: 1.5px solid var(--paper-100);
+}
+
+/* ================================================================
+   FAB COMPONENT
+   ================================================================ */
+.fab-showcase {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.fab {
+  width: 52px; height: 52px;
+  border-radius: 50%;
+  background: var(--brand-600);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 16px rgba(179,0,90,0.38);
+  cursor: pointer;
+  transition: background 0.15s, transform 0.12s;
+}
+.fab:hover { background: var(--brand-700); transform: scale(1.04); }
+.fab svg { width: 26px; height: 26px; }
+.fab-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px; color: var(--paper-400);
+  letter-spacing: 0.08em; text-transform: uppercase;
+  text-align: center; margin-top: 6px;
+}
+.fab-wrap { display: flex; flex-direction: column; align-items: center; }
+
+/* ================================================================
+   ROLE MATRIX
+   ================================================================ */
+.role-matrix {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.role-card-comp {
+  background: var(--paper-0);
+  border: 1px solid var(--paper-150);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.role-card-head {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--paper-150);
+  display: flex; align-items: center; gap: 10px;
+}
+.role-card-head svg { width: 16px; height: 16px; fill: none; stroke: var(--paper-400); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.role-card-h-title { font-size: 13px; font-weight: 500; color: var(--paper-700); }
+.role-card-h-sub { font-size: 10px; color: var(--paper-400); font-family: 'IBM Plex Mono', monospace; }
+.role-card-body { padding: 12px 16px; display: flex; flex-direction: column; gap: 7px; }
+.role-item { display: flex; align-items: center; gap: 10px; }
+.role-pill {
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; font-weight: 500;
+  white-space: nowrap; flex-shrink: 0;
+}
+.role-desc { font-size: 11px; color: var(--paper-400); }
+
+/* ================================================================
+   CONDITION SCALE
+   ================================================================ */
+.cond-scale {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+.cond-item {
+  background: var(--paper-0);
+  border: 1px solid var(--paper-150);
+  border-radius: 10px;
+  padding: 14px 12px;
+  text-align: center;
+}
+.cond-dot {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  margin: 0 auto 8px;
+}
+.cond-name { font-size: 12px; font-weight: 500; margin-bottom: 3px; }
+.cond-zh { font-size: 10px; color: var(--paper-400); margin-bottom: 6px; }
+.cond-desc { font-size: 9px; color: var(--paper-300); line-height: 1.5; }
+
+/* ================================================================
+   TRANSACTION FLOW
+   ================================================================ */
+.flow-diagram {
+  background: var(--paper-0);
+  border: 1px solid var(--paper-150);
+  border-radius: 12px;
+  padding: 20px;
+  overflow-x: auto;
+  margin-bottom: 20px;
+}
+.flow-inner {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: max-content;
+}
+.flow-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.flow-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 11px;
+  border-radius: 5px;
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.flow-chip svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.flow-sub { font-family: 'IBM Plex Mono', monospace; font-size: 8px; color: var(--paper-300); text-align: center; }
+.flow-arrow { font-size: 16px; color: var(--paper-300); padding: 0 2px; margin-top: 6px; }
+.flow-exits { display: flex; flex-direction: column; gap: 5px; margin-top: 2px; }
+.flow-exit-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 9px; border-radius: 4px;
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 10px; font-weight: 500; white-space: nowrap;
+}
+.flow-exit-chip svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ================================================================
+   NOTES & ANNOTATIONS
+   ================================================================ */
+.note {
+  font-size: 11px;
+  color: var(--paper-400);
+  line-height: 1.7;
+  margin-top: 10px;
+  padding: 10px 14px;
+  background: var(--paper-50);
+  border: 1px solid var(--paper-150);
+  border-left: 2px solid var(--paper-200);
+  border-radius: 0 8px 8px 0;
+}
+.note code {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  background: var(--paper-150);
+  padding: 1px 4px;
+  border-radius: 3px;
+  color: var(--brand-700);
+}
+.note strong { color: var(--paper-600); font-weight: 500; }
+.warn { border-left-color: var(--brand-600); }
+.warn code { color: var(--brand-700); }
+
+/* ================================================================
+   CONTENT RATING
+   ================================================================ */
+.cr-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.cr-card {
+  background: var(--paper-0);
+  border: 1px solid var(--paper-150);
+  border-radius: 10px;
+  padding: 14px 12px;
+  text-align: center;
+}
+.cr-pill {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 5px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px; font-weight: 600;
+  margin-bottom: 8px;
+}
+.cr-en { font-size: 11px; font-weight: 500; margin-bottom: 3px; }
+.cr-zh { font-size: 10px; color: var(--paper-400); margin-bottom: 4px; }
+.cr-threshold {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8px; color: var(--paper-300);
+  letter-spacing: 0.06em;
+}
+
+/* ================================================================
+   UTILITY
+   ================================================================ */
+.divider { height: 1px; background: var(--paper-150); margin: 32px 0; }
+
+/* Scroll progress indicator */
+.scroll-line {
+  position: fixed;
+  top: 0; left: 220px; right: 0;
+  height: 2px;
+  background: var(--brand-600);
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 0.1s;
+  z-index: 200;
+}
+
+/* Active section highlight */
+.section { scroll-margin-top: 24px; }
+</style>
+</head>
+<body>
+
+<!-- Scroll progress -->
+<div class="scroll-line" id="scrollLine"></div>
+
+<!-- ══════════════════════════════════
+     SIDEBAR
+══════════════════════════════════ -->
+<nav class="sidebar">
+  <div class="sidebar-brand">
+    <h1>BookGuide</h1>
+    <div class="tagline">Hong Kong books.<br>Keep them moving.</div>
+    <div class="version">Component Library v2.0</div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-group-label">Foundations</div>
+    <a href="#governing" class="nav-link active">
+      <div class="nav-dot" style="background:var(--brand-500);"></div>
+      Governing Principle
+    </a>
+    <a href="#colours" class="nav-link">
+      <div class="nav-dot" style="background:#db036b;"></div>
+      Colour Scales
+    </a>
+    <a href="#tokens" class="nav-link">
+      <div class="nav-dot" style="background:#8f7b6e;"></div>
+      Semantic Tokens
+    </a>
+    <a href="#typography" class="nav-link">
+      <div class="nav-dot" style="background:#2e2420;"></div>
+      Typography
+    </a>
+
+    <div class="nav-group-label" style="margin-top:8px;">Status Systems</div>
+    <a href="#item-status" class="nav-link">
+      <div class="nav-dot" style="background:#1a5c30;"></div>
+      Item Status
+    </a>
+
+    <div class="nav-group-label" style="margin-top:8px;">Components</div>
+    <a href="#welcome-board" class="nav-link">
+      <div class="nav-dot" style="background:#890604;"></div>
+      Welcome Board
+    </a>
+    <a href="#curator-strip" class="nav-link">
+      <div class="nav-dot" style="background:#f1e9ea;border:1px solid #cebbbd;"></div>
+      Curator Strip
+    </a>
+    <a href="#section-tabs" class="nav-link">
+      <div class="nav-dot" style="background:#190609;"></div>
+      Section Tabs
+    </a>
+    <a href="#header" class="nav-link">
+      <div class="nav-dot" style="background:#f2ece5;border:1px solid #e6ddd3;"></div>
+      App Header
+    </a>
+    <a href="#nav-comp" class="nav-link">
+      <div class="nav-dot" style="background:#8a0047;"></div>
+      Bottom Navigation
+    </a>
+    <a href="#fab" class="nav-link">
+      <div class="nav-dot" style="background:#b3005a;"></div>
+      Signal FAB
+    </a>
+    <a href="#browse-card" class="nav-link">
+      <div class="nav-dot" style="background:#ffffff;border:1px solid #e6ddd3;"></div>
+      Browse Card
+    </a>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════
+     MAIN CONTENT
+══════════════════════════════════ -->
+<div class="main">
+
+  <!-- Page header -->
+  <div class="page-header">
+    <div class="eyebrow">Design System · Component Library · v2.0</div>
+    <h1>BookGuide <em>Sydney</em></h1>
+    <div class="tagline">Hong Kong books. Keep them moving.</div>
+  </div>
+
+  <div class="content">
+
+    <!-- ══ GOVERNING PRINCIPLE ══ -->
+    <div class="section" id="governing">
+      <div class="section-label">Foundations — 01</div>
+      <div class="section-title">Governing Colour Principle</div>
+      <div class="section-intro">One rule across all badge systems: colour tells users whether they can act. Build one mental model — users learn it once and it works everywhere in the app.</div>
+
+      <div class="principle-bar">
+        <div class="p-block">
+          <div class="p-swatch" style="background:#e6f4ec;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1a5c30" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          </div>
+          <div class="p-name" style="color:#1a5c30;">Green</div>
+          <div class="p-rule">Go — available or positively complete</div>
+        </div>
+        <div class="p-block">
+          <div class="p-swatch" style="background:#e0ecf7;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1a4a7a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </div>
+          <div class="p-name" style="color:#1a4a7a;">Blue</div>
+          <div class="p-rule">Act — coordination or action required now</div>
+        </div>
+        <div class="p-block">
+          <div class="p-swatch" style="background:#fef3d8;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7a5000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div class="p-name" style="color:#7a5000;">Amber</div>
+          <div class="p-rule">Wait — in motion, pending, or approaching limit</div>
+        </div>
+        <div class="p-block">
+          <div class="p-swatch" style="background:#fdecea;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+          </div>
+          <div class="p-name" style="color:#8a1a1a;">Red</div>
+          <div class="p-rule">Stop — blocked, overdue, expired or failed</div>
+        </div>
+        <div class="p-block">
+          <div class="p-swatch" style="background:#e0f4f0;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f6b56" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </div>
+          <div class="p-name" style="color:#0f6b56;">Teal · Purple</div>
+          <div class="p-rule">Special — exchange offer, gift, or conditional access</div>
+        </div>
+        <div class="p-block">
+          <div class="p-swatch" style="background:#f2ece5;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b5c50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </div>
+          <div class="p-name">Grey</div>
+          <div class="p-rule">Neutral — inactive, terminal, or holding</div>
+        </div>
+      </div>
+
+      <div class="note warn">Always pair a badge with a role-specific action prompt. The badge tells users the <strong>state</strong>; the prompt tells them <strong>who acts next</strong>. Three amber transaction states look identical — only the prompt disambiguates them.</div>
+    </div>
+
+    <!-- ══ COLOUR SCALES ══ -->
+    <div class="section" id="colours">
+      <div class="section-label">Foundations — 02</div>
+      <div class="section-title">Colour Scales</div>
+
+      <div class="sub-section">
+        <div class="sub-label">Brand Primary — Resistance Magenta · 10 stops</div>
+        <div class="swatch-row scale-10">
+          <div class="swatch" style="background:#fff0f6;"><span class="swatch-val" style="color:#db036b;">50</span><div class="tooltip-sw">brand-50<br>#fff0f6<br>Background tints</div></div>
+          <div class="swatch" style="background:#fcd4e8;"><span class="swatch-val" style="color:#8a0047;">100</span><div class="tooltip-sw">brand-100<br>#fcd4e8<br>★ Active nav pill</div></div>
+          <div class="swatch" style="background:#f8a8d0;"><span class="swatch-val" style="color:#5e0031;">200</span><div class="tooltip-sw">brand-200<br>#f8a8d0<br>Disabled states</div></div>
+          <div class="swatch" style="background:#f07ab5;"><span class="swatch-val" style="color:#5e0031;">300</span><div class="tooltip-sw">brand-300<br>#f07ab5<br>Accents</div></div>
+          <div class="swatch" style="background:#e34a97;"><span class="swatch-val" style="color:white;">400</span><div class="tooltip-sw">brand-400<br>#e34a97<br>Highlights</div></div>
+          <div class="swatch star" style="background:#db036b;"><span class="swatch-val" style="color:white;">★500</span><div class="tooltip-sw">brand-500<br>#db036b<br>★ Notification pip</div></div>
+          <div class="swatch star" style="background:#b3005a;"><span class="swatch-val" style="color:white;">★600</span><div class="tooltip-sw">brand-600<br>#b3005a<br>★ FAB background</div></div>
+          <div class="swatch star" style="background:#8a0047;"><span class="swatch-val" style="color:rgba(255,255,255,0.8);">★700</span><div class="tooltip-sw">brand-700<br>#8a0047<br>★ Active nav, city label,<br>View All, accent text</div></div>
+          <div class="swatch" style="background:#5e0031;"><span class="swatch-val" style="color:rgba(255,255,255,0.7);">800</span><div class="tooltip-sw">brand-800<br>#5e0031<br>Deep emphasis</div></div>
+          <div class="swatch" style="background:#33001a;"><span class="swatch-val" style="color:rgba(255,255,255,0.5);">900</span><div class="tooltip-sw">brand-900<br>#33001a<br>Max depth</div></div>
+        </div>
+        <div class="note">★ Three active stops. Brand-500 = notification pip only. Brand-600 = FAB. Brand-700 = active nav + city label + interactive text. Pink appears in exactly these three roles. Nowhere else.</div>
+      </div>
+
+      <div class="sub-section">
+        <div class="sub-label">Warm Paper Neutrals · LEGACY --paper-* (retiring) · 11 stops</div>
+        <div class="swatch-row scale-11">
+          <div class="swatch star" style="background:#ffffff;border:1px solid #e6ddd3;"><span class="swatch-val" style="color:#b8a89a;">★0</span><div class="tooltip-sw">paper-0<br>#ffffff<br>★ Card surface</div></div>
+          <div class="swatch star" style="background:#faf7f4;border:1px solid #e6ddd3;"><span class="swatch-val" style="color:#b8a89a;">★50</span><div class="tooltip-sw">paper-50<br>#faf7f4<br>★ App background</div></div>
+          <div class="swatch star" style="background:#f2ece5;border:1px solid #d4c8bc;"><span class="swatch-val" style="color:#8f7b6e;">★100</span><div class="tooltip-sw">paper-100<br>#f2ece5<br>★ Header surface</div></div>
+          <div class="swatch" style="background:#e6ddd3;"><span class="swatch-val" style="color:#8f7b6e;">150</span><div class="tooltip-sw">paper-150<br>#e6ddd3<br>Card borders, nav border</div></div>
+          <div class="swatch" style="background:#d4c8bc;"><span class="swatch-val" style="color:#6b5c50;">200</span><div class="tooltip-sw">paper-200<br>#d4c8bc<br>Input borders, header hairline</div></div>
+          <div class="swatch" style="background:#b8a89a;"><span class="swatch-val" style="color:#4a3c32;">300</span><div class="tooltip-sw">paper-300<br>#b8a89a<br>Tagline, placeholder, nav inactive</div></div>
+          <div class="swatch" style="background:#8f7b6e;"><span class="swatch-val" style="color:white;">★400</span><div class="tooltip-sw">paper-400<br>#8f7b6e<br>★ Tagline colour<br>"Hong Kong books.<br>Keep them moving."</div></div>
+          <div class="swatch" style="background:#6b5c50;"><span class="swatch-val" style="color:white;">500</span><div class="tooltip-sw">paper-500<br>#6b5c50<br>Body text</div></div>
+          <div class="swatch" style="background:#4a3c32;"><span class="swatch-val" style="color:rgba(255,255,255,0.8);">600</span><div class="tooltip-sw">paper-600<br>#4a3c32<br>Primary text</div></div>
+          <div class="swatch" style="background:#2e2420;"><span class="swatch-val" style="color:rgba(255,255,255,0.7);">700</span><div class="tooltip-sw">paper-700<br>#2e2420<br>★ Headings, book titles</div></div>
+          <div class="swatch" style="background:#1a1410;"><span class="swatch-val" style="color:rgba(255,255,255,0.5);">800</span><div class="tooltip-sw">paper-800<br>#1a1410<br>Deep dark (dark mode future)</div></div>
+        </div>
+        <div class="note">Not grey — warm-tinted toward aged paper and library card stock. paper-400 (#8F7B6E) is the designated tagline colour: <strong>"Hong Kong books. Keep them moving."</strong></div>
+      </div>
+
+      <div class="sub-section">
+        <div class="sub-label">Revamp — Rosy Ink Scale · anchored on #190609 (2019·06·09) · 10 stops</div>
+        <div class="swatch-row scale-10">
+          <div class="swatch" style="background:#190609;"><span class="swatch-val" style="color:#f1e9ea;">950</span><div class="tooltip-sw">ink-950<br>#190609<br>★ Primary text, titles,<br>gradient frame · text-safe</div></div>
+          <div class="swatch" style="background:#321519;"><span class="swatch-val" style="color:#f1e9ea;">900</span><div class="tooltip-sw">ink-900<br>#321519<br>Secondary headings · text-safe</div></div>
+          <div class="swatch" style="background:#502b30;"><span class="swatch-val" style="color:#f1e9ea;">800</span><div class="tooltip-sw">ink-800<br>#502b30<br>Body text · text-safe</div></div>
+          <div class="swatch" style="background:#70484d;"><span class="swatch-val" style="color:#ffffff;">700</span><div class="tooltip-sw">ink-700<br>#70484d<br>Muted text, active icons · text-safe</div></div>
+          <div class="swatch" style="background:#956a70;"><span class="swatch-val" style="color:#ffffff;">600</span><div class="tooltip-sw">ink-600<br>#956a70<br>Captions, placeholder<br>(large / non-critical only)</div></div>
+          <div class="swatch" style="background:#b19599;"><span class="swatch-val" style="color:#190609;">500</span><div class="tooltip-sw">ink-500<br>#b19599<br>Disabled text, strong border</div></div>
+          <div class="swatch" style="background:#cebbbd;"><span class="swatch-val" style="color:#190609;">400</span><div class="tooltip-sw">ink-400<br>#cebbbd<br>Borders, dividers</div></div>
+          <div class="swatch" style="background:#e4d8da;"><span class="swatch-val" style="color:#190609;">300</span><div class="tooltip-sw">ink-300<br>#e4d8da<br>Hairlines</div></div>
+          <div class="swatch" style="background:#f1e9ea;border:1px solid #e4d8da;"><span class="swatch-val" style="color:#190609;">200</span><div class="tooltip-sw">ink-200<br>#f1e9ea<br>Hover, surface tint</div></div>
+          <div class="swatch" style="background:#f9f5f6;border:1px solid #e4d8da;"><span class="swatch-val" style="color:#190609;">100</span><div class="tooltip-sw">ink-100<br>#f9f5f6<br>Faint wash, card surface</div></div>
+        </div>
+        <div class="note"><strong>Replaces the Warm Paper Neutrals above.</strong> Same hue family as the brand magenta (rosy ≈352°) so neutrals and accent feel related, not adjacent strangers. The warmth is invisible at ink-950, peaks around the ink-500–400 borders, fades by the wash. <strong>Text-safe down to ink-600</strong> (large / non-critical only); ink-500 and lighter are structure-only — never body text. Adopting this also shifts the app background cream → pale pink and frees magenta for accent duty only.</div>
+      </div>
+    </div>
+
+    <!-- ══ SEMANTIC TOKENS ══ -->
+    <div class="section" id="tokens">
+      <div class="section-label">Foundations — 03</div>
+      <div class="section-title">Semantic Tokens</div>
+      <div class="section-intro">Named slots engineers reference in code. If a colour changes, only the token updates — everything follows. Prefix: <code>--</code> CSS custom property.</div>
+
+      <table class="token-table">
+        <thead>
+          <tr><th>Token</th><th>Value</th><th>Used for</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="t-name">--surface-app</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#f9f5f6;border:1px solid #e4d8da;"></div>ink-100 · #f9f5f6</div></td><td class="t-use">Main app background</td></tr>
+          <tr><td class="t-name">--surface-card</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#ffffff;border:1px solid #e4d8da;"></div>#ffffff</div></td><td class="t-use">Book cards, modal sheets</td></tr>
+          <tr><td class="t-name">--surface-header</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#ffffff;border:1px solid #e4d8da;"></div>#ffffff · white chrome</div></td><td class="t-use">App header / top bar — shadow, no border</td></tr>
+          <tr><td class="t-name">--surface-curator</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#f1e9ea;"></div>ink-200 · #f1e9ea</div></td><td class="t-use">館長推介 wrap band</td></tr>
+          <tr><td class="t-name">--brand-500</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#db036b;"></div>#db036b</div></td><td class="t-use">Notification pip</td></tr>
+          <tr><td class="t-name">--fab-bg</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#b3005a;"></div>brand-600 · #b3005a</div></td><td class="t-use">Signal FAB button</td></tr>
+          <tr><td class="t-name">--nav-active</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#190609;"></div>ink-950 · #190609</div></td><td class="t-use">Active nav — filled dark pill, white icon</td></tr>
+          <tr><td class="t-name">--nav-active-pill</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#190609;"></div>ink-950 · #190609</div></td><td class="t-use">Active nav pill fill</td></tr>
+          <tr><td class="t-name">--nav-inactive</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#956a70;"></div>ink-600 · #956a70</div></td><td class="t-use">Inactive nav icons + labels</td></tr>
+          <tr><td class="t-name">--text-heading</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#190609;"></div>ink-950 · #190609</div></td><td class="t-use">Book titles, section headers, gradient frame</td></tr>
+          <tr><td class="t-name">--text-body</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#502b30;"></div>ink-800 · #502b30</div></td><td class="t-use">Descriptions, body copy</td></tr>
+          <tr><td class="t-name">--text-secondary</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#70484d;"></div>ink-700 · #70484d</div></td><td class="t-use">Year, metadata, captions</td></tr>
+          <tr><td class="t-name">--text-tagline</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#956a70;"></div>ink-600 · #956a70</div></td><td class="t-use">"Hong Kong books. Keep them moving."</td></tr>
+          <tr><td class="t-name">--text-link</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#8a0047;"></div>brand-700 · #8a0047</div></td><td class="t-use">Tappable text — links, View All</td></tr>
+          <tr><td class="t-name">--text-accent</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#8a0047;"></div>brand-700 · #8a0047</div></td><td class="t-use">City name, active interactive text</td></tr>
+          <tr><td class="t-name">--border-subtle</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#e4d8da;"></div>ink-300 · #e4d8da</div></td><td class="t-use">Card borders, dividers</td></tr>
+          <tr><td class="t-name">--border-default</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#cebbbd;"></div>ink-400 · #cebbbd</div></td><td class="t-use">Input borders</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ══ TYPOGRAPHY ══ -->
+    <div class="section" id="typography">
+      <div class="section-label">Foundations — 04</div>
+      <div class="section-title">Typography</div>
+      <div class="section-intro">Two typefaces. <strong>Noto Serif TC</strong> for cultural weight — brand name, book titles, section headers, Cantonese nav labels. <strong>IBM Plex Sans / Mono</strong> for functional UI — metadata, badges, tagline, tokens.</div>
+
+      <div class="type-specimen">
+        <div class="type-row">
+          <div class="type-meta">
+            <div class="tm-role">Header Title</div>
+            <div class="tm-spec">Noto Serif TC<br>700 · 17–18px · ink-700</div>
+          </div>
+          <div style="font-family:'Noto Serif TC',serif;font-size:26px;font-weight:700;color:#2e2420;background:#f2ece5;padding:10px 16px;border-radius:6px;">BookGuide <span style="font-weight:400;color:#8a0047;font-size:22px;">Sydney</span></div>
+          <div class="type-spec-right">17–18px / 700<br>city: 14–15px / 400<br>color: ink-700 / brand-700</div>
+        </div>
+        <div class="type-row">
+          <div class="type-meta">
+            <div class="tm-role">Tagline</div>
+            <div class="tm-spec">IBM Plex Mono<br>400 · 9px · ink-400 (#8F7B6E)</div>
+          </div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:400;color:#8f7b6e;padding:10px 16px;background:#f2ece5;border-radius:6px;letter-spacing:0.05em;">Hong Kong books. Keep them moving.</div>
+          <div class="type-spec-right">9px / 400<br>letter-spacing: 0.05em<br>color: ink-400 = #8F7B6E</div>
+        </div>
+        <div class="type-row">
+          <div class="type-meta">
+            <div class="tm-role">Section Title</div>
+            <div class="tm-spec">Noto Serif TC<br>700 · 15px · ink-700</div>
+          </div>
+          <div style="font-family:'Noto Serif TC',serif;font-size:22px;font-weight:700;color:#2e2420;padding:10px 16px;background:#faf7f4;border-radius:6px;">中國研究 熱門</div>
+          <div class="type-spec-right">15px / 700<br>color: ink-700</div>
+        </div>
+        <div class="type-row">
+          <div class="type-meta">
+            <div class="tm-role">Book Title (card)</div>
+            <div class="tm-spec">Noto Serif TC<br>700 · 11–12px · ink-700<br>max 2–3 lines</div>
+          </div>
+          <div style="font-family:'Noto Serif TC',serif;font-size:16px;font-weight:700;color:#2e2420;padding:10px 16px;background:#ffffff;border:1px solid #e6ddd3;border-radius:6px;max-width:240px;line-height:1.45;">5月35日-創作•記憶•抗爭</div>
+          <div class="type-spec-right">11–12px / 700<br>line-height: 1.45<br>3-line clamp</div>
+        </div>
+        <div class="type-row">
+          <div class="type-meta">
+            <div class="tm-role">Body Text</div>
+            <div class="tm-spec">IBM Plex Sans<br>400 · 13–14px · ink-500</div>
+          </div>
+          <div style="font-family:'IBM Plex Sans',sans-serif;font-size:14px;color:#6b5c50;padding:10px 16px;background:#faf7f4;border-radius:6px;max-width:320px;line-height:1.6;">A community archive for Hong Kong books in diaspora.</div>
+          <div class="type-spec-right">13–14px / 400<br>line-height: 1.6<br>color: ink-500</div>
+        </div>
+        <div class="type-row">
+          <div class="type-meta">
+            <div class="tm-role">Metadata / Year</div>
+            <div class="tm-spec">IBM Plex Mono<br>400 · 9px · ink-400</div>
+          </div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:14px;color:#8f7b6e;padding:10px 16px;background:#ffffff;border:1px solid #e6ddd3;border-radius:6px;">1975 · 中國研究</div>
+          <div class="type-spec-right">9px / 400<br>color: ink-400</div>
+        </div>
+        <div class="type-row">
+          <div class="type-meta">
+            <div class="tm-role">Nav Labels — ZH</div>
+            <div class="tm-spec">Noto Serif TC<br>700 active / 400 inactive<br>9–10px</div>
+          </div>
+          <div style="display:flex;gap:16px;align-items:center;padding:10px 16px;background:#ffffff;border:1px solid #e6ddd3;border-radius:6px;">
+            <span style="font-family:'Noto Serif TC',serif;font-size:13px;font-weight:700;color:#8a0047;">首頁</span>
+            <span style="font-family:'Noto Serif TC',serif;font-size:13px;color:#b8a89a;">尋書</span>
+            <span style="font-family:'Noto Serif TC',serif;font-size:13px;color:#b8a89a;">新聞</span>
+            <span style="font-family:'Noto Serif TC',serif;font-size:13px;color:#b8a89a;">書況</span>
+            <span style="font-family:'Noto Serif TC',serif;font-size:13px;color:#b8a89a;">個人</span>
+          </div>
+          <div class="type-spec-right">9–10px / 700 active<br>color: brand-700 active<br>ink-300 inactive</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ ITEM STATUS ══ -->
+    <div class="section" id="item-status">
+      <div class="section-label">Status Systems — 01</div>
+      <div class="section-title">Item Status</div>
+      <div class="section-intro">Pill shape — passive property of the item. Sits top-right of the cover photo overlay. Shape language: rounded, contained — a label, not a call to action. Only status visible on the browse card.</div>
+
+      <div class="badge-grid">
+        <div class="badge-row">
+          <span class="pill c-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> 可借閱</span>
+          <div class="bi"><div class="b-en">Available</div><div class="b-zh">可借 / 有得借</div><div class="b-def">Item can be borrowed or requested</div></div>
+          <span class="b-code">AVAILABLE</span>
+        </div>
+        <div class="badge-row">
+          <span class="pill c-spec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg> 可交換</span>
+          <div class="bi"><div class="b-en">Exchange</div><div class="b-zh">歡迎交換</div><div class="b-def">Open to book-for-book swap</div></div>
+          <span class="b-code">EXCHANGEABLE</span>
+        </div>
+        <div class="badge-row">
+          <span class="pill c-gift"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg> 可贈予</span>
+          <div class="bi"><div class="b-en">Gift</div><div class="b-zh">可送出</div><div class="b-def">Item can be given away free</div></div>
+          <span class="b-code">GIFT</span>
+        </div>
+        <div class="badge-row">
+          <span class="pill c-stop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> 只供欣賞</span>
+          <div class="bi"><div class="b-en">Display only</div><div class="b-zh">鎮館之寶</div><div class="b-def">Shown only — not for borrowing</div></div>
+          <span class="b-code">DISPLAY_ONLY <span class="flag">†</span></span>
+        </div>
+        <div class="badge-row">
+          <span class="pill c-wait"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> 借出中</span>
+          <div class="bi"><div class="b-en">On loan</div><div class="b-zh">讀者手上</div><div class="b-def">Currently held by another user</div></div>
+          <span class="b-code">ON_LOAN <span class="flag">†</span></span>
+        </div>
+        <div class="badge-row">
+          <span class="pill c-go2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> 可轉交</span>
+          <div class="bi"><div class="b-en">Pass on</div><div class="b-zh">可傳閱</div><div class="b-def">Holder ready to pass to next person</div></div>
+          <span class="b-code">PASS_ON <span class="flag">†</span></span>
+        </div>
+        <div class="badge-row">
+          <span class="pill c-wait2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 即將可借</span>
+          <div class="bi"><div class="b-en">Available soon</div><div class="b-zh">快有得借</div><div class="b-def">Item may become available soon</div></div>
+          <span class="b-code">AVAILABLE_SOON <span class="flag">†</span></span>
+        </div>
+        <div class="badge-row">
+          <span class="pill c-spec2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> 活動限定</span>
+          <div class="bi"><div class="b-en">Meetup only</div><div class="b-zh">現場限定</div><div class="b-def">Only available at meetup or event</div></div>
+          <span class="b-code">MEETUP_ONLY <span class="flag">†</span></span>
+        </div>
+        <div class="badge-row">
+          <span class="pill c-hot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> 快速交換</span>
+          <div class="bi"><div class="b-en">Quick exchange</div><div class="b-zh">即場交換</div><div class="b-def">Can be exchanged in person immediately</div></div>
+          <span class="b-code">QUICK_EXCHANGE <span class="flag">†</span></span>
+        </div>
+      </div>
+
+      <div class="note warn"><span class="flag">†</span> New states proposed — not yet in GraphQL schema. Requires backend changes. Current schema: <code>AVAILABLE</code>, <code>EXCHANGEABLE</code>, <code>GIFT</code>, <code>RESERVED</code>, <code>TRANSFERRED</code>.</div>
+    </div>
+
+    <!-- ══ WELCOME BOARD ══ -->
+    <div class="section" id="welcome-board">
+      <div class="section-label">Components — 03a</div>
+      <div class="section-title">Welcome Board</div>
+      <div class="section-intro">Personalised greeting at page top. Title uses a seasonal memorial date-colour that rotates with the calendar: June → #890604 (六四), July → #190721 (元朗), September → #140928 (雨傘). Body in ink-700 at 14px. Two lines max.</div>
+
+      <div class="welcome-preview">
+        <div class="welcome-greeting" style="color:#890604;">歡迎返嚟，米牙珠珠子</div>
+        <div class="welcome-body">六月。好多嘢唔可以忘記。<br>實體書改唔到，刪唔到。記憶值得留低。</div>
+      </div>
+
+      <table class="token-table" style="max-width:500px;">
+        <thead><tr><th>Property</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td class="t-name">Greeting typeface</td><td class="t-val">Noto Serif TC · 700 · 22px</td></tr>
+          <tr><td class="t-name">Greeting colour</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#890604;"></div>Seasonal memorial HEX — rotates monthly</div></td></tr>
+          <tr><td class="t-name">Body</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#70484d;"></div>IBM Plex Sans · ink-700 · 14px · 2 lines max</div></td></tr>
+          <tr><td class="t-name">Surface</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#f9f5f6;border:1px solid #e4d8da;"></div>ink-100 (same as app body)</div></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ══ CURATOR STRIP ══ -->
+    <div class="section" id="curator-strip">
+      <div class="section-label">Components — 03b</div>
+      <div class="section-title">Editorial Curator Strip — 館長推介</div>
+      <div class="section-intro">Full-width ink-200 band wrapping the curated section. Title and curator note sit directly on the tinted surface — no card frame. Books scroll horizontally below. No "view all" — the row IS the complete collection. Only 館長推介 gets this treatment; other sections use plain serif headers.</div>
+
+      <div class="curator-preview">
+        <div class="curator-title-demo">館長推介</div>
+        <div class="curator-note-demo">本月推薦：記憶與抗爭 — 六月，不能忘記的日子。</div>
+        <div class="curator-cards-placeholder">
+          <div class="curator-card-placeholder"></div>
+          <div class="curator-card-placeholder"></div>
+          <div class="curator-card-placeholder"></div>
+          <div class="curator-card-placeholder" style="opacity:.4;"></div>
+        </div>
+      </div>
+
+      <table class="token-table" style="max-width:500px;">
+        <thead><tr><th>Property</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td class="t-name">Wrap surface</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#f1e9ea;"></div>ink-200 · #f1e9ea</div></td></tr>
+          <tr><td class="t-name">Title</td><td class="t-val">Noto Serif TC · 700 · 18px · ink-950</td></tr>
+          <tr><td class="t-name">Curator note</td><td class="t-val">Noto Serif TC · 400 · 13px · ink-700</td></tr>
+          <tr><td class="t-name">Card width</td><td class="t-val">128px · horizontal scroll · snap-start</td></tr>
+          <tr><td class="t-name">Card height</td><td class="t-val">178px cover · frosted gradient frame</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ══ SECTION TABS ══ -->
+    <div class="section" id="section-tabs">
+      <div class="section-label">Components — 03c</div>
+      <div class="section-title">Section Tab Menu</div>
+      <div class="section-intro">Horizontal tab menu for the 4 browse shelves: 新番入庫, 即刻可借, 最新動靜, 現場限定. Active tab: ink-950 serif bold with full-width underline bar. Inactive: ink-600, tappable. 查看全部 sits right-aligned on the separator line. Below: 3×2 grid of 6 books.</div>
+
+      <div class="tabs-preview">
+        <div class="tabs-menu-demo">
+          <div class="tab-demo is-active">新番入庫</div>
+          <div class="tab-demo">即刻可借</div>
+          <div class="tab-demo">最新動靜</div>
+          <div class="tab-demo">現場限定</div>
+        </div>
+        <div class="tabs-sep-demo"></div>
+        <div style="text-align:right;margin-bottom:12px;"><span style="font-size:13px;color:#8a0047;font-weight:500;">查看全部 →</span></div>
+        <div class="tabs-grid-placeholder">
+          <div class="tg-card"></div><div class="tg-card"></div><div class="tg-card"></div>
+          <div class="tg-card"></div><div class="tg-card"></div><div class="tg-card"></div>
+        </div>
+      </div>
+
+      <table class="token-table" style="max-width:500px;">
+        <thead><tr><th>Property</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td class="t-name">Active tab</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#190609;"></div>Noto Serif TC · 700 · 16px · ink-950</div></td></tr>
+          <tr><td class="t-name">Underline</td><td class="t-val">width: 100% of text · 2.5px · ink-950 · border-radius 2px</td></tr>
+          <tr><td class="t-name">Inactive tab</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#956a70;"></div>ink-600 · tappable</div></td></tr>
+          <tr><td class="t-name">Separator</td><td class="t-val">1px · ink-300 · full width</td></tr>
+          <tr><td class="t-name">View all</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#8a0047;"></div>brand-700 · right-aligned on separator line</div></td></tr>
+          <tr><td class="t-name">Grid</td><td class="t-val">3 columns · gap 12×10px · 6 cards</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ══ APP HEADER ══ -->
+    <div class="section" id="header">
+      <div class="section-label">Components — 03</div>
+      <div class="section-title">App Header</div>
+      <div class="section-intro">White chrome surface. Shadow replaces border. Sydney in brand-500 semibold. Scales to any city: BookGuide <em style="font-style:normal;color:var(--brand-700);">London</em>, BookGuide <em style="font-style:normal;color:var(--brand-700);">Toronto</em>.</div>
+
+      <div class="header-preview">
+        <div class="header-inner">
+          <div>
+            <div class="header-name">BookGuide <em>Sydney</em></div>
+            <div class="header-tagline-line">Hong Kong books. Keep them moving.</div>
+          </div>
+          <div class="header-right">
+            <div class="lang-btn">中文 ▾</div>
+            <div class="bell-btn">
+              <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <div class="notif-pip"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <table class="token-table" style="max-width:500px;">
+        <thead><tr><th>Property</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td class="t-name">Background</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#ffffff;border:1px solid #e4d8da;"></div>#ffffff · white chrome</div></td></tr>
+          <tr><td class="t-name">Shadow</td><td class="t-val">0 1px 4px rgba(25,6,9,.06) — replaces border</td></tr>
+          <tr><td class="t-name">Title typeface</td><td class="t-val">Noto Serif TC · 700 · 18px · ink-950 #190609</td></tr>
+          <tr><td class="t-name">City name</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#db036b;"></div>brand-500 · #db036b · 600 weight</div></td></tr>
+          <tr><td class="t-name">Tagline</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#956a70;"></div>IBM Plex Mono · ink-600 · #956A70 · 9px</div></td></tr>
+          <tr><td class="t-name">Notification pip</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#db036b;"></div>brand-500 · #db036b</div></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ══ BOTTOM NAVIGATION ══ -->
+    <div class="section" id="nav-comp">
+      <div class="section-label">Components — 04</div>
+      <div class="section-title">Bottom Navigation</div>
+      <div class="section-intro">5 tabs confirmed: 首頁 · 尋書 · 新聞 · 書況 · 書架. Active state: ink-950 filled pill behind icon (white icon), ink-950 label 600wt. Inactive: ink-600 icon and label. White chrome background with upward shadow, no border-top.</div>
+
+      <div class="nav-spec">
+        <div class="nav-preview">
+          <div class="nav-tab-preview is-active">
+            <div class="nav-icon-wrap-preview">
+              <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+            </div>
+            <span class="nav-tab-label">首頁</span>
+          </div>
+          <div class="nav-tab-preview">
+            <div class="nav-icon-wrap-preview">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </div>
+            <span class="nav-tab-label">尋書</span>
+          </div>
+          <div class="nav-tab-preview">
+            <div class="nav-icon-wrap-preview">
+              <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </div>
+            <span class="nav-tab-label">新聞</span>
+          </div>
+          <div class="nav-tab-preview">
+            <div class="nav-icon-wrap-preview">
+              <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            </div>
+            <span class="nav-tab-label">書況</span>
+          </div>
+          <div class="nav-tab-preview">
+            <div class="nav-icon-wrap-preview">
+              <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="9" y1="7" x2="15" y2="7"/><line x1="9" y1="11" x2="15" y2="11"/></svg>
+            </div>
+            <span class="nav-tab-label">書架</span>
+          </div>
+        </div>
+      </div>
+
+      <table class="token-table" style="max-width:500px; margin-top:16px;">
+        <thead><tr><th>State</th><th>Icon</th><th>Label</th><th>Pill background</th></tr></thead>
+        <tbody>
+          <tr><td class="t-name">Active</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#f9f5f6;border:1px solid #e4d8da;"></div>ink-100 (on dark pill)</div></td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#190609;"></div>ink-950 · 600wt</div></td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#190609;"></div>ink-950 filled</div></td></tr>
+          <tr><td class="t-name">Inactive</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#956a70;"></div>ink-600</div></td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#956a70;"></div>ink-600 · 400wt</div></td><td class="t-val">none</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ══ FAB ══ -->
+    <div class="section" id="fab">
+      <div class="section-label">Components — 05</div>
+      <div class="section-title">Signal FAB</div>
+      <div class="section-intro">Brand-600 (#b3005a) background. Signal-style speech bubble icon — communicates "opens external Signal group", not in-app chat. The only fully brand-coloured element in the content area at browse stage.</div>
+
+      <div class="fab-showcase">
+        <div class="fab-wrap">
+          <div class="fab">
+            <svg viewBox="0 0 48 48" fill="none" width="28" height="28">
+              <circle cx="24" cy="24" r="20" fill="white" opacity="0.95"/>
+              <path d="M24 10C16.268 10 10 16.268 10 24C10 26.5 10.65 28.85 11.8 30.9L10 38L17.35 36.25C19.35 37.3 21.6 37.9 24 37.9C31.732 37.9 38 31.632 38 23.9C38 16.168 31.732 10 24 10Z" fill="#b3005a"/>
+              <circle cx="24" cy="14.5" r="1.5" fill="white" opacity="0.75"/>
+              <path d="M19 17C19 17 21.2 14.5 24 14.5C26.8 14.5 29 17 29 17" stroke="white" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="0.75"/>
+            </svg>
+          </div>
+          <div class="fab-label">Signal<br>FAB</div>
+        </div>
+      </div>
+
+      <table class="token-table" style="max-width:500px;">
+        <thead><tr><th>Property</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td class="t-name">Background</td><td class="t-val"><div class="t-chip"><div class="t-dot" style="background:#b3005a;"></div>brand-600 · #b3005a</div></td></tr>
+          <tr><td class="t-name">Size</td><td class="t-val">50–52px diameter · border-radius 50%</td></tr>
+          <tr><td class="t-name">Shadow</td><td class="t-val">0 4px 16px rgba(179,0,90,0.38)</td></tr>
+          <tr><td class="t-name">Icon</td><td class="t-val">Signal-style speech bubble + arc marks · white</td></tr>
+          <tr><td class="t-name">Position</td><td class="t-val">Fixed · bottom-right · above nav bar</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ══ BROWSE CARD ══ -->
+    <div class="section" id="browse-card">
+      <div class="section-label">Components — 06</div>
+      <div class="section-title">Browse Card</div>
+      <div class="section-intro">Confirmed layout from the live app screenshot. The card IS the cover — full-face photo, no separate metadata strip below. Title (3-line max, Noto Serif TC 700) and max 2 user tags with overflow count sit on the contrasting gradient overlay at the bottom of the photo, ensuring legibility on any user-uploaded image. Status badge top-right. Official HK film censorship icon top-left (Cat IIB+ only, inlined SVG from codebase).</div>
+
+      <!-- ── Rating icon legend ── -->
+      <div class="sub-section">
+        <div class="sub-label">HK Film Rating Icons — official geometry, inlined SVG</div>
+        <div style="display:flex;gap:16px;align-items:flex-start;margin-bottom:20px;flex-wrap:wrap;">
+
+          <!-- Cat I — circle with numeral 1 -->
+          <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+            <div style="background:#1a1a1a;width:40px;height:40px;border-radius:6px;display:flex;align-items:center;justify-content:center;padding:4px;">
+              <svg width="32" height="32" viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="250" cy="250" r="230" fill="black" stroke="white" stroke-width="20"/>
+                <path d="M200,100 H300 V125 H275 V375 H300 V400 H200 V375 H225 V125 H200 V100" fill="white"/>
+              </svg>
+            </div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--paper-400);text-align:center;">第1級<br>Cat I</div>
+            <div style="font-size:8px;color:var(--paper-300);text-align:center;">Not shown on card</div>
+          </div>
+
+          <!-- Cat IIA — square with II + A -->
+          <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+            <div style="background:#1a1a1a;width:40px;height:40px;border-radius:6px;display:flex;align-items:center;justify-content:center;padding:4px;">
+              <svg width="32" height="32" viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+                <rect width="500" height="500" fill="white"/>
+                <rect x="20" y="20" width="460" height="460" fill="black"/>
+                <rect x="50" y="100" width="200" height="25" fill="white"/>
+                <rect x="50" y="375" width="200" height="25" fill="white"/>
+                <rect x="75" y="100" width="50" height="300" fill="white"/>
+                <rect x="175" y="100" width="50" height="300" fill="white"/>
+                <text x="260" y="400" font-family="Arial" font-size="300" fill="white">A</text>
+              </svg>
+            </div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--paper-400);text-align:center;">第2A級<br>Cat IIA</div>
+            <div style="font-size:8px;color:var(--paper-300);text-align:center;">Not shown on card</div>
+          </div>
+
+          <!-- Cat IIB — square with II + B ← shown on card -->
+          <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+            <div style="background:#1a1a1a;width:40px;height:40px;border-radius:6px;display:flex;align-items:center;justify-content:center;padding:4px;outline:2px solid var(--brand-600);outline-offset:2px;">
+              <svg width="32" height="32" viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+                <rect width="500" height="500" fill="white"/>
+                <rect x="20" y="20" width="460" height="460" fill="black"/>
+                <rect x="50" y="100" width="200" height="25" fill="white"/>
+                <rect x="50" y="375" width="200" height="25" fill="white"/>
+                <rect x="75" y="100" width="50" height="300" fill="white"/>
+                <rect x="175" y="100" width="50" height="300" fill="white"/>
+                <text x="260" y="400" font-family="Arial" font-size="300" fill="white">B</text>
+              </svg>
+            </div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--brand-600);text-align:center;">第2B級<br>Cat IIB</div>
+            <div style="font-size:8px;color:var(--brand-700);text-align:center;font-weight:500;">★ Shown on card</div>
+          </div>
+
+          <!-- Cat III — triangle ← shown on card, admin approval -->
+          <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+            <div style="background:#1a1a1a;width:40px;height:40px;border-radius:6px;display:flex;align-items:center;justify-content:center;padding:4px;outline:2px solid #8a1a1a;outline-offset:2px;">
+              <svg width="32" height="28" viewBox="0 0 500 433" xmlns="http://www.w3.org/2000/svg">
+                <polyline points="250,0 0,433 500,433" fill="white"/>
+                <polyline points="250,40 35,413 465,413" fill="black"/>
+                <rect x="160" y="215" width="180" height="20" fill="white"/>
+                <rect x="160" y="370" width="180" height="20" fill="white"/>
+                <rect x="170" y="215" width="40" height="175" fill="white"/>
+                <rect x="230" y="215" width="40" height="175" fill="white"/>
+                <rect x="290" y="215" width="40" height="175" fill="white"/>
+              </svg>
+            </div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:8px;color:#8a1a1a;text-align:center;">第3級<br>Cat III</div>
+            <div style="font-size:8px;color:#8a1a1a;text-align:center;font-weight:500;">★ Admin approval</div>
+          </div>
+
+          <div style="flex:1;min-width:160px;padding:10px 14px;background:var(--paper-50);border:1px solid var(--paper-150);border-left:2px solid var(--brand-600);border-radius:0 8px 8px 0;font-size:10px;color:var(--paper-400);line-height:1.65;align-self:center;">
+            Official government SVG geometry from <code style="font-family:'IBM Plex Mono',monospace;font-size:9px;background:var(--paper-150);padding:1px 4px;border-radius:3px;color:var(--brand-700);">/hk_film_picture_rating/</code> — inlined directly, no external request needed. Drop shadow applied via CSS filter. Only Cat IIB (value ≥ 3) and Cat III (value 4, requires admin approval) are shown on browse cards.
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Card grid ── -->
+      <div class="cards-showcase">
+
+        <!-- Card 1 — 5月35日, AVAILABLE, no rating -->
+        <div class="book-card">
+          <div class="book-cover">
+            <svg class="book-cover-bg" viewBox="0 0 180 240" xmlns="http://www.w3.org/2000/svg">
+              <rect width="180" height="240" fill="#111"/>
+              <rect x="6" y="6" width="168" height="228" fill="#1c1c1c" rx="1"/>
+              <rect x="10" y="24" width="156" height="5" fill="#cc0000" rx="1"/>
+              <text x="90" y="95" font-family="serif" font-size="28" font-weight="bold" fill="#fff" text-anchor="middle">5月35日</text>
+              <text x="90" y="116" font-family="serif" font-size="10" fill="#cc4444" text-anchor="middle">創作·記憶·抗爭</text>
+              <rect x="20" y="132" width="140" height="70" fill="#1a0404" rx="2"/>
+              <circle cx="90" cy="167" r="26" fill="none" stroke="#cc0000" stroke-width="2" opacity="0.7"/>
+              <line x1="90" y1="141" x2="90" y2="193" stroke="#cc0000" stroke-width="1.5" opacity="0.5"/>
+              <line x1="64" y1="167" x2="116" y2="167" stroke="#cc0000" stroke-width="1.5" opacity="0.5"/>
+              <text x="90" y="222" font-family="sans-serif" font-size="8" fill="#444" text-anchor="middle">劇場空間 2023</text>
+            </svg>
+            <div class="book-cover-grad"></div>
+            <span class="book-status c-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>可借閱</span>
+            <div class="book-cover-meta">
+              <div class="book-title">5月35日-創作•記憶•抗爭</div>
+              <div class="book-tags"><span class="btag">禁書</span><span class="btag">六四</span><span class="btag-more">+2</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2 — 政府工作報告, EXCHANGEABLE, no rating -->
+        <div class="book-card">
+          <div class="book-cover">
+            <svg class="book-cover-bg" viewBox="0 0 180 240" xmlns="http://www.w3.org/2000/svg">
+              <rect width="180" height="240" fill="#c00"/>
+              <rect x="10" y="10" width="160" height="220" fill="#a80000" rx="1"/>
+              <circle cx="90" cy="75" r="32" fill="none" stroke="#fbbf24" stroke-width="2.5"/>
+              <circle cx="90" cy="75" r="24" fill="#c00" stroke="#fbbf24" stroke-width="1.5"/>
+              <text x="90" y="81" font-family="serif" font-size="18" fill="#fbbf24" text-anchor="middle" font-weight="bold">國</text>
+              <text x="90" y="128" font-family="serif" font-size="11" fill="#fff" text-anchor="middle" font-weight="bold">政府工作報告</text>
+              <rect x="28" y="134" width="124" height="1" fill="rgba(255,255,255,0.3)"/>
+              <text x="90" y="149" font-family="serif" font-size="8" fill="rgba(255,255,255,0.7)" text-anchor="middle">在第六屆全國人民</text>
+              <text x="90" y="160" font-family="serif" font-size="8" fill="rgba(255,255,255,0.7)" text-anchor="middle">代表大會第二次會議</text>
+              <text x="90" y="182" font-family="serif" font-size="9" fill="#fbbf24" text-anchor="middle">趙紫陽</text>
+              <text x="90" y="198" font-family="serif" font-size="7" fill="rgba(255,255,255,0.35)" text-anchor="middle">一九八四年</text>
+            </svg>
+            <div class="book-cover-grad"></div>
+            <span class="book-status c-spec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>可交換</span>
+            <div class="book-cover-meta">
+              <div class="book-title">政府工作報告（第六屆全國人民…</div>
+              <div class="book-tags"><span class="btag">中國研究</span><span class="btag-more">+1</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3 — 對社會主義中國, GIFT, no rating -->
+        <div class="book-card">
+          <div class="book-cover">
+            <svg class="book-cover-bg" viewBox="0 0 180 240" xmlns="http://www.w3.org/2000/svg">
+              <rect width="180" height="240" fill="#e6e0d4"/>
+              <rect x="0" y="0" width="9" height="240" fill="#4a5568"/>
+              <rect x="9" y="18" width="160" height="2" fill="#4a5568"/>
+              <text x="99" y="58" font-family="serif" font-size="11" fill="#2d3748" text-anchor="middle" font-weight="bold">對社會主義中國</text>
+              <text x="99" y="73" font-family="serif" font-size="11" fill="#2d3748" text-anchor="middle" font-weight="bold">的一些認識</text>
+              <rect x="20" y="84" width="148" height="1" fill="#4a5568" opacity="0.4"/>
+              <rect x="20" y="104" width="148" height="100" fill="#d8d0c4" rx="2"/>
+              <line x1="20" y1="124" x2="168" y2="124" stroke="#4a5568" stroke-width="0.5" opacity="0.3"/>
+              <line x1="20" y1="144" x2="168" y2="144" stroke="#4a5568" stroke-width="0.5" opacity="0.3"/>
+              <line x1="20" y1="164" x2="168" y2="164" stroke="#4a5568" stroke-width="0.5" opacity="0.3"/>
+              <line x1="20" y1="184" x2="168" y2="184" stroke="#4a5568" stroke-width="0.5" opacity="0.3"/>
+              <text x="90" y="220" font-family="serif" font-size="8" fill="#4a5568" text-anchor="middle">一九七五年</text>
+            </svg>
+            <div class="book-cover-grad"></div>
+            <span class="book-status c-gift"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>可贈予</span>
+            <div class="book-cover-meta">
+              <div class="book-title">對社會主義中國的一些認識</div>
+              <div class="book-tags"><span class="btag">毛澤東</span><span class="btag">文革</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 4 — 無悔的征程, ON_LOAN, no rating -->
+        <div class="book-card">
+          <div class="book-cover">
+            <svg class="book-cover-bg" viewBox="0 0 180 240" xmlns="http://www.w3.org/2000/svg">
+              <rect width="180" height="240" fill="#92400e"/>
+              <rect x="8" y="8" width="164" height="224" fill="#78350f" rx="1"/>
+              <rect x="24" y="20" width="132" height="118" fill="#3a1002" rx="2"/>
+              <ellipse cx="90" cy="65" rx="26" ry="32" fill="#6b3a1f"/>
+              <rect x="50" y="94" width="80" height="44" fill="#6b3a1f" rx="18"/>
+              <rect x="14" y="148" width="152" height="2" fill="#fbbf24" opacity="0.6"/>
+              <text x="90" y="170" font-family="serif" font-size="18" fill="#fef3c7" text-anchor="middle" font-weight="bold">無悔的征程</text>
+              <rect x="14" y="178" width="152" height="1.5" fill="#fbbf24" opacity="0.4"/>
+              <text x="90" y="194" font-family="serif" font-size="8" fill="#fcd34d" text-anchor="middle">親歷者著作 · 一九九二年</text>
+            </svg>
+            <div class="book-cover-grad"></div>
+            <span class="book-status c-wait"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>借出中</span>
+            <div class="book-cover-meta">
+              <div class="book-title">無悔的征程</div>
+              <div class="book-tags"><span class="btag">親歷者著作</span><span class="btag-more">+3</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 5 — 蘋果日報最終章, ON_LOAN, Cat IIB ← rating icon shown -->
+        <div class="book-card">
+          <div class="book-cover">
+            <svg class="book-cover-bg" viewBox="0 0 180 240" xmlns="http://www.w3.org/2000/svg">
+              <rect width="180" height="240" fill="#f0ebe2"/>
+              <rect x="8" y="8" width="164" height="224" fill="#e8e0d4" rx="1"/>
+              <rect x="8" y="8" width="164" height="40" fill="#cc0000"/>
+              <text x="90" y="32" font-family="serif" font-size="16" fill="#fff" text-anchor="middle" font-weight="bold">蘋果日報</text>
+              <text x="90" y="44" font-family="sans-serif" font-size="6.5" fill="rgba(255,255,255,0.65)" text-anchor="middle">2021.06.24 · 最終版</text>
+              <rect x="14" y="56" width="70" height="90" fill="#ddd4c8" rx="1"/>
+              <rect x="96" y="56" width="70" height="90" fill="#ddd4c8" rx="1"/>
+              <rect x="14" y="58" width="66" height="4" fill="#888" rx="1" opacity="0.4"/>
+              <rect x="14" y="66" width="58" height="3" fill="#aaa" rx="1" opacity="0.3"/>
+              <rect x="14" y="73" width="62" height="3" fill="#aaa" rx="1" opacity="0.3"/>
+              <rect x="14" y="80" width="54" height="3" fill="#aaa" rx="1" opacity="0.3"/>
+              <rect x="96" y="58" width="66" height="4" fill="#888" rx="1" opacity="0.4"/>
+              <rect x="96" y="66" width="58" height="3" fill="#aaa" rx="1" opacity="0.3"/>
+              <rect x="96" y="73" width="62" height="3" fill="#aaa" rx="1" opacity="0.3"/>
+              <text x="90" y="172" font-family="serif" font-size="14" fill="#1a1a1a" text-anchor="middle" font-weight="bold">最終章</text>
+              <rect x="28" y="178" width="124" height="1.5" fill="#cc0000" opacity="0.5"/>
+              <text x="90" y="195" font-family="serif" font-size="8" fill="#555" text-anchor="middle">新聞自由的最後一夜</text>
+            </svg>
+            <div class="book-cover-grad"></div>
+            <span class="book-status c-wait"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>借出中</span>
+            <!-- Cat IIB official icon — top left -->
+            <svg class="book-cr-icon" viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg" aria-label="香港電影分級第2B級">
+              <rect width="500" height="500" fill="white"/>
+              <rect x="20" y="20" width="460" height="460" fill="black"/>
+              <rect x="50" y="100" width="200" height="25" fill="white"/>
+              <rect x="50" y="375" width="200" height="25" fill="white"/>
+              <rect x="75" y="100" width="50" height="300" fill="white"/>
+              <rect x="175" y="100" width="50" height="300" fill="white"/>
+              <text x="260" y="400" font-family="Arial" font-size="300" fill="white">B</text>
+            </svg>
+            <div class="book-cover-meta">
+              <div class="book-title">蘋果日報最終章</div>
+              <div class="book-tags"><span class="btag">新聞自由</span><span class="btag-more">+2</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 6 — 河殤, QUICK_EXCHANGE, no rating -->
+        <div class="book-card">
+          <div class="book-cover">
+            <svg class="book-cover-bg" viewBox="0 0 180 240" xmlns="http://www.w3.org/2000/svg">
+              <rect width="180" height="240" fill="#1a3a28"/>
+              <rect x="0" y="58" width="180" height="124" fill="#0d2014"/>
+              <path d="M0 98 Q45 80 90 98 Q135 116 180 98 L180 148 Q135 166 90 148 Q45 130 0 148Z" fill="#1a5c3a" opacity="0.5"/>
+              <path d="M0 116 Q45 98 90 116 Q135 134 180 116 L180 168 Q135 186 90 168 Q45 150 0 168Z" fill="#0d4028" opacity="0.4"/>
+              <text x="90" y="43" font-family="serif" font-size="26" fill="#d9f99d" text-anchor="middle" font-weight="bold">河殤</text>
+              <text x="90" y="56" font-family="serif" font-size="9" fill="#86efac" text-anchor="middle">·何傷</text>
+              <text x="90" y="198" font-family="serif" font-size="8" fill="#86efac" text-anchor="middle">絕版紀錄片原著 · 1988</text>
+            </svg>
+            <div class="book-cover-grad"></div>
+            <span class="book-status c-hot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>快速交換</span>
+            <div class="book-cover-meta">
+              <div class="book-title">河殤·何傷</div>
+              <div class="book-tags"><span class="btag">絕版</span><span class="btag">紀錄片</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 7 — 時代革命, PASS_ON, no rating -->
+        <div class="book-card">
+          <div class="book-cover">
+            <svg class="book-cover-bg" viewBox="0 0 180 240" xmlns="http://www.w3.org/2000/svg">
+              <rect width="180" height="240" fill="#1e2a40"/>
+              <rect x="8" y="8" width="164" height="224" fill="#16203a" rx="1"/>
+              <text x="90" y="95" font-family="serif" font-size="28" fill="#93c5fd" text-anchor="middle" font-weight="bold">時代</text>
+              <text x="90" y="130" font-family="serif" font-size="28" fill="#93c5fd" text-anchor="middle" font-weight="bold">革命</text>
+              <rect x="30" y="144" width="120" height="2" fill="#3b82f6" opacity="0.5"/>
+              <text x="90" y="168" font-family="serif" font-size="8" fill="#60a5fa" text-anchor="middle">2019 · 香港歷史</text>
+            </svg>
+            <div class="book-cover-grad"></div>
+            <span class="book-status c-go2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>可轉交</span>
+            <div class="book-cover-meta">
+              <div class="book-title">時代革命</div>
+              <div class="book-tags"><span class="btag">2019</span><span class="btag">抗爭</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 8 — 香港志, DISPLAY_ONLY, Cat III icon shown -->
+        <div class="book-card">
+          <div class="book-cover">
+            <svg class="book-cover-bg" viewBox="0 0 180 240" xmlns="http://www.w3.org/2000/svg">
+              <rect width="180" height="240" fill="#2a1c10"/>
+              <rect x="8" y="8" width="164" height="224" fill="#3c2a18" rx="1"/>
+              <rect x="20" y="20" width="140" height="3" fill="#f59e0b" opacity="0.6"/>
+              <text x="90" y="105" font-family="serif" font-size="24" fill="#fed7aa" text-anchor="middle" font-weight="bold">香港志</text>
+              <rect x="30" y="115" width="120" height="1.5" fill="#f59e0b" opacity="0.5"/>
+              <text x="90" y="155" font-family="serif" font-size="8" fill="#fcd34d" text-anchor="middle">香港歷史文獻</text>
+              <rect x="20" y="215" width="140" height="3" fill="#f59e0b" opacity="0.4"/>
+            </svg>
+            <div class="book-cover-grad"></div>
+            <span class="book-status c-stop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>只供欣賞</span>
+            <!-- Cat III official icon — triangle — top left -->
+            <svg class="book-cr-icon" viewBox="0 0 500 433" xmlns="http://www.w3.org/2000/svg" aria-label="香港電影分級第3級">
+              <polyline points="250,0 0,433 500,433" fill="white"/>
+              <polyline points="250,40 35,413 465,413" fill="black"/>
+              <rect x="160" y="215" width="180" height="20" fill="white"/>
+              <rect x="160" y="370" width="180" height="20" fill="white"/>
+              <rect x="170" y="215" width="40" height="175" fill="white"/>
+              <rect x="230" y="215" width="40" height="175" fill="white"/>
+              <rect x="290" y="215" width="40" height="175" fill="white"/>
+            </svg>
+            <div class="book-cover-meta">
+              <div class="book-title">香港志</div>
+              <div class="book-tags"><span class="btag">香港歷史</span></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="note warn">
+        <strong>Card structure:</strong> The card is entirely the cover photo — no metadata strip below. Title and tags live on the gradient overlay. This matches the live app screenshot exactly.<br><br>
+        <strong>Gradient:</strong> Transparent top → heavy dark bottom (0% → 42% clear, 68% at 0.72 opacity, 100% at 0.92). Ensures white Noto Serif TC title reads on any user-uploaded photo — from pale beige covers to deep black backgrounds.<br><br>
+        <strong>Rating icons:</strong> Official HK government SVG geometry inlined — no external request. <code>filter: drop-shadow</code> for legibility on any cover. Cat IIB = square shape. Cat III = triangle. Only value ≥ 3 shown on card. Cat I and IIA never shown.<br><br>
+        <strong>Tags:</strong> Frosted-glass — <code>rgba(255,255,255,0.18)</code> + <code>backdrop-filter: blur(6px)</code>. Max 2 shown, +N overflow for remainder.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// Scroll progress bar
+const line = document.getElementById('scrollLine');
+window.addEventListener('scroll', () => {
+  const h = document.documentElement.scrollHeight - window.innerHeight;
+  line.style.transform = `scaleX(${window.scrollY / h})`;
+});
+
+// Active nav link on scroll
+const sections = document.querySelectorAll('.section[id]');
+const navLinks = document.querySelectorAll('.nav-link');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      navLinks.forEach(l => l.classList.remove('active'));
+      const link = document.querySelector(`.nav-link[href="#${entry.target.id}"]`);
+      if (link) link.classList.add('active');
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+sections.forEach(s => observer.observe(s));
+</script>
+
+</body>
+</html>

@@ -65,9 +65,6 @@ const getConfig = () => {
         const parsedConfig = JSON.parse(configData);
 
         cachedConfig = parsedConfig || {};
-        if (!cachedConfig.baseUrl) {
-          cachedConfig.baseUrl = "${getBaseUrl()}";
-        }
         if (!cachedConfig.branding) {
           cachedConfig.branding = defaultBranding;
         }
@@ -82,7 +79,7 @@ const getConfig = () => {
     console.error("Error reading client config:", error);
   }
 
-  cachedConfig = { baseUrl: "${getBaseUrl()}", branding: defaultBranding };
+  cachedConfig = { branding: defaultBranding };
   return cachedConfig;
 };
 
@@ -142,17 +139,9 @@ export const renderHtmlWithOgTags = (
   htmlData: string,
   ogTags: string,
 ) => {
-  // Add base tag for correct path resolution
-  const baseUrl = getBaseUrl();
-
   let modifiedHtml = htmlData
     .replace(/<title>.*?<\/title>/, "")
     .replace(/<meta name="description" content=".*?"\s*\/?>/, "");
-
-  // Add base tag to ensure correct path resolution
-  const baseTag = `<base href="${baseUrl}/">`;
-
-  modifiedHtml = modifiedHtml.replace("<head>", `<head>\n${baseTag}`);
   modifiedHtml = modifiedHtml.replace("</head>", `${ogTags}</head>`);
   res.setHeader("Content-Type", "text/html");
   res.send(modifiedHtml);

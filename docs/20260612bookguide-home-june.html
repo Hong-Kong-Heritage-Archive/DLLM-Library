@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BookGuide — 首頁 · 六月版</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink-950:#190609;--ink-900:#321519;--ink-800:#502b30;--ink-700:#70484d;
+  --ink-600:#956a70;--ink-500:#b19599;--ink-400:#cebbbd;--ink-300:#e4d8da;
+  --ink-200:#f1e9ea;--ink-100:#f9f5f6;
+  --brand-500:#db036b;--brand-600:#b3005a;--brand-700:#8a0047;--brand-100:#fcd4e8;
+  --mem-64:#890604;--mem-umb:#140928;--mem-nsl:#200630;--mem-yl:#190721;
+  --surface-app:var(--ink-100);--surface-chrome:#fff;
+  --text-heading:var(--ink-950);--text-body:var(--ink-800);
+  --text-secondary:var(--ink-700);--text-tagline:var(--ink-600);
+  --text-link:var(--brand-700);
+  --nav-active:var(--ink-950);--nav-inactive:var(--ink-600);
+  --border-subtle:var(--ink-300);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'IBM Plex Sans',sans-serif;background:#52514d;min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:18px;padding:34px 12px 48px;}
+.ver{color:#d8d6cf;font-size:12px;font-family:'IBM Plex Mono',monospace;text-align:center;max-width:390px;line-height:1.6;}
+.ver b{color:#fff;}
+
+.device{width:390px;background:#0c0a0b;border-radius:52px;padding:11px;box-shadow:0 30px 70px rgba(0,0,0,.5);}
+.screen{background:var(--surface-app);border-radius:42px;overflow:hidden;height:844px;position:relative;display:flex;flex-direction:column;}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:108px;height:30px;background:#0c0a0b;border-radius:18px;z-index:40;}
+
+.statusbar{background:var(--surface-chrome);padding:14px 30px 4px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;}
+.statusbar .time{font-weight:600;font-size:15px;color:var(--ink-950);}
+
+.app-header{
+  background:var(--surface-chrome);
+  padding:8px 22px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
+  box-shadow:0 1px 4px rgba(25,6,9,.06);position:relative;z-index:10;
+}
+.wordmark{display:flex;flex-direction:column;gap:2px;}
+.wm-row{font-family:'Noto Serif TC',serif;font-size:18px;line-height:1;display:flex;align-items:baseline;gap:7px;}
+.wm-row .name{font-weight:700;color:var(--text-heading);}
+.wm-row .city{font-weight:600;color:var(--brand-500);}
+.wm-tag{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text-tagline);letter-spacing:.04em;}
+.h-right{display:flex;align-items:center;gap:12px;}
+.lang{background:var(--surface-chrome);border:1px solid var(--border-subtle);border-radius:14px;padding:4px 9px;font-size:11px;color:var(--ink-700);}
+.bell{width:24px;height:30px;display:flex;align-items:center;justify-content:center;position:relative;}
+.bell svg{width:20px;height:20px;fill:none;stroke:var(--ink-700);stroke-width:1.6;}
+.pip{position:absolute;top:2px;right:0;width:7px;height:7px;border-radius:50%;background:var(--brand-500);}
+
+.scroll{flex:1;overflow-y:auto;padding:0 0 90px;}
+.scroll::-webkit-scrollbar{width:0;}
+
+.welcome{padding:22px 22px 8px;}
+.w-greeting{font-family:'Noto Serif TC',serif;font-weight:700;font-size:22px;color:var(--mem-64);line-height:1.3;}
+.w-body{font-size:14px;color:var(--text-secondary);line-height:1.55;margin-top:6px;}
+
+.curator-wrap{background:var(--ink-200);margin:16px 0 0;padding:18px 0 16px;}
+.curator-strip{margin:0 22px;padding:0 0 2px;}
+.cs-title{font-family:'Noto Serif TC',serif;font-weight:700;font-size:18px;color:var(--text-heading);}
+.cs-note{font-family:'Noto Serif TC',serif;font-size:13px;color:var(--text-secondary);margin-top:5px;line-height:1.5;}
+
+.h-row{display:flex;gap:11px;overflow-x:auto;padding:14px 18px 4px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;}
+.h-row::-webkit-scrollbar{height:0;}
+.card{width:128px;flex-shrink:0;scroll-snap-align:start;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(25,6,9,.06);}
+.cover{position:relative;width:100%;height:178px;overflow:hidden;}
+.cover .art{position:absolute;inset:0;}
+.frame{position:absolute;left:0;right:0;bottom:0;padding:16px 7px 6px;background:linear-gradient(to top,rgba(249,245,246,.97) 48%,rgba(249,245,246,.6) 78%,transparent);}
+.ctitle{font-family:'Noto Serif TC',serif;font-weight:700;font-size:12px;line-height:1.35;color:var(--text-heading);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.chips{display:flex;align-items:center;gap:3px;margin-top:4px;overflow:hidden;}
+.chip{font-size:10px;padding:1px 5px;border-radius:4px;background:var(--ink-300);color:var(--ink-800);font-weight:500;line-height:1.6;white-space:nowrap;}
+.chip.m64{background:rgba(137,6,4,.12);color:var(--mem-64);}
+.chip.mumb{background:rgba(20,9,40,.12);color:var(--mem-umb);}
+.chip.mnsl{background:rgba(32,6,48,.12);color:var(--mem-nsl);}
+.badge{position:absolute;top:7px;right:7px;z-index:5;display:flex;align-items:center;gap:3px;font-size:11px;font-weight:500;padding:2px 7px;border-radius:5px;backdrop-filter:blur(4px);}
+.badge svg{width:11px;height:11px;}
+.b-go{background:rgba(224,244,240,.94);color:#0f6b56;}
+.b-ex{background:rgba(224,236,247,.94);color:#1a4a7a;}
+.b-gift{background:rgba(240,232,245,.94);color:#5a2a6b;}
+.b-treasure{background:var(--mem-64);color:#fff;}
+.b-lent{background:rgba(254,243,216,.94);color:#7a5000;}
+.b-meetup{background:rgba(254,240,224,.94);color:#8a4000;}
+
+/* Tabs */
+.tabbed{padding:20px 0 0;}
+.tab-menu{display:flex;gap:0;overflow-x:auto;padding:0 22px 0;-webkit-overflow-scrolling:touch;}
+.tab-menu::-webkit-scrollbar{height:0;}
+.tab-item{
+  flex-shrink:0;padding:0 0 10px;margin-right:22px;
+  font-family:'Noto Serif TC',serif;font-size:16px;font-weight:700;
+  color:var(--ink-600);position:relative;white-space:nowrap;cursor:pointer;
+  transition:color .2s;
+}
+.tab-item.active{color:var(--text-heading);}
+.tab-item.active::after{
+  content:'';position:absolute;bottom:0;left:0;
+  width:100%;height:2.5px;border-radius:2px;background:var(--ink-950);
+}
+.tab-sep{display:flex;align-items:center;justify-content:flex-end;margin:0 22px 14px;border-top:1px solid var(--ink-300);padding-top:0;}
+.tab-sep .view-all-link{font-size:13px;color:var(--text-link);font-weight:500;text-decoration:none;padding-top:8px;}
+
+/* Grid */
+.grid-section{padding:0 18px;}
+.grid-6{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 10px;}
+.tab-grid{display:none;}
+.tab-grid.active{display:grid;}
+.g-card{background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(25,6,9,.06);}
+.g-cover{position:relative;width:100%;aspect-ratio:1/1.46;overflow:hidden;}
+.g-cover .art{position:absolute;inset:0;}
+.g-frame{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 5px;background:linear-gradient(to top,rgba(249,245,246,.97) 45%,rgba(249,245,246,.55) 78%,transparent);}
+.g-title{font-family:'Noto Serif TC',serif;font-weight:700;font-size:11px;line-height:1.3;color:var(--text-heading);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.g-chips{display:flex;gap:2px;margin-top:3px;overflow:hidden;}
+.g-chip{font-size:9px;padding:1px 4px;border-radius:3px;background:var(--ink-300);color:var(--ink-800);font-weight:500;line-height:1.5;white-space:nowrap;}
+.g-chip.m64{background:rgba(137,6,4,.12);color:var(--mem-64);}
+.g-chip.mumb{background:rgba(20,9,40,.12);color:var(--mem-umb);}
+.g-chip.mnsl{background:rgba(32,6,48,.12);color:var(--mem-nsl);}
+.g-badge{position:absolute;top:5px;right:5px;z-index:5;font-size:10px;font-weight:500;padding:2px 6px;border-radius:4px;backdrop-filter:blur(4px);}
+
+/* Nav */
+.nav{
+  position:absolute;left:0;right:0;bottom:0;height:74px;
+  background:rgba(255,255,255,.96);backdrop-filter:blur(12px);
+  box-shadow:0 -1px 4px rgba(25,6,9,.06);
+  display:flex;align-items:flex-start;justify-content:space-around;padding:8px 6px 0;z-index:30;
+}
+.ntab{display:flex;flex-direction:column;align-items:center;gap:3px;width:60px;}
+.ntab .iwrap{width:46px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center;}
+.ntab.active .iwrap{background:var(--ink-950);}
+.ntab svg{width:21px;height:21px;fill:none;stroke-width:1.7;}
+.ntab.active svg{stroke:#f9f5f6;}
+.ntab:not(.active) svg{stroke:var(--nav-inactive);}
+.ntab .tl{font-size:11px;}
+.ntab.active .tl{color:var(--nav-active);font-weight:600;}
+.ntab:not(.active) .tl{color:var(--nav-inactive);}
+
+.fab{position:absolute;right:18px;bottom:88px;z-index:35;width:52px;height:52px;border-radius:50%;background:var(--brand-600);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(179,0,90,.4);}
+.fab svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;}
+</style>
+</head>
+<body>
+
+<div class="ver"><b>六月版</b> · #890604 · 六四 · interactive tabs</div>
+
+<div class="device"><div class="island"></div><div class="screen">
+  <div class="statusbar"><span class="time">9:41</span><span style="display:flex;align-items:center;gap:6px;"><svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#190609"/><rect x="4.5" y="5.5" width="3" height="6.5" rx="1" fill="#190609"/><rect x="9" y="3" width="3" height="9" rx="1" fill="#190609"/><rect x="13.5" y="0" width="3" height="12" rx="1" fill="#190609"/></svg><svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M8 10a1.5 1.5 0 1 1 0 2 1.5 1.5 0 0 1 0-2z" fill="#190609"/><path d="M3.5 6.5C4.9 5.1 6.4 4.3 8 4.3s3.1.8 4.5 2.2" stroke="#190609" stroke-width="1.5" stroke-linecap="round"/><path d="M1 3.8C3 1.8 5.4.7 8 .7s5 1.1 7 3.1" stroke="#190609" stroke-width="1.5" stroke-linecap="round"/></svg><svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x=".5" y=".5" width="21" height="11" rx="3.5" stroke="#190609" stroke-opacity=".35"/><rect x="2" y="2" width="16" height="8" rx="2" fill="#190609"/><path d="M23 4v4a2 2 0 0 0 0-4z" fill="#190609" opacity=".4"/></svg></span></div>
+
+  <div class="app-header">
+    <div class="wordmark"><div class="wm-row"><span class="name">BookGuide</span> <span class="city">Sydney</span></div><div class="wm-tag">Hong Kong books. Keep them moving.</div></div>
+    <div class="h-right"><div class="lang">正體中文 ▾</div><div class="bell"><svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><div class="pip"></div></div></div>
+  </div>
+
+  <div class="scroll">
+    <div class="welcome">
+      <div class="w-greeting">歡迎返嚟，米牙珠珠子</div>
+      <div class="w-body">六月。好多嘢唔可以忘記。<br>實體書改唔到，刪唔到。記憶值得留低。</div>
+    </div>
+
+    <!-- 館長推介 -->
+    <div class="curator-wrap">
+      <div class="curator-strip"><div class="cs-title">館長推介</div><div class="cs-note">本月推薦：記憶與抗爭 — 六月，不能忘記的日子。</div></div>
+      <div class="h-row">
+        <div class="card"><div class="cover"><div class="art" style="background:linear-gradient(160deg,#2f6d5a,#3b7d8a 55%,#7a8a4a);"></div><span class="badge b-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>可借閱</span><div class="frame"><div class="ctitle">5月35日－創作・記憶・抗爭</div><div class="chips"><span class="chip m64">六四</span><span class="chip">禁書</span></div></div></div></div>
+        <div class="card"><div class="cover"><div class="art" style="background:linear-gradient(160deg,#b08a5c,#9a6b3e 60%,#6a4a2c);"></div><span class="badge b-ex"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>可交換</span><div class="frame"><div class="ctitle">政府工作報告（第六屆…</div><div class="chips"><span class="chip">中國研究</span></div></div></div></div>
+        <div class="card"><div class="cover"><div class="art" style="background:linear-gradient(160deg,#7a5c8a,#5c4470 60%,#3f2f52);"></div><span class="badge b-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>可借閱</span><div class="frame"><div class="ctitle">國安年代：法律與自由</div><div class="chips"><span class="chip mnsl">國安法</span></div></div></div></div>
+        <div class="card"><div class="cover"><div class="art" style="background:linear-gradient(160deg,#3f6f8a,#2f5670 60%,#243f52);"></div><span class="badge b-gift"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>可贈予</span><div class="frame"><div class="ctitle">傘下的人：佔領紀事</div><div class="chips"><span class="chip mumb">雨傘</span></div></div></div></div>
+        <div class="card"><div class="cover"><div class="art" style="background:linear-gradient(160deg,#8a6a5a,#7a5a4a 55%,#5a3a2a);"></div><span class="badge b-treasure"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 8.5 22 9.3 17 14 18.5 21 12 17.5 5.5 21 7 14 2 9.3 9 8.5"/></svg>鎮館之寶</span><div class="frame"><div class="ctitle">無悔的征程</div><div class="chips"><span class="chip">親歷者著作</span></div></div></div></div>
+        <div class="card"><div class="cover"><div class="art" style="background:linear-gradient(160deg,#8c8f93,#6f7276 55%,#4f5256);"></div><span class="badge b-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>可借閱</span><div class="frame"><div class="ctitle">對社會主義中國的認識</div><div class="chips"><span class="chip">毛澤東</span></div></div></div></div>
+      </div>
+    </div>
+
+    <!-- Tabbed sections -->
+    <div class="tabbed">
+      <div class="tab-menu">
+        <div class="tab-item active" data-tab="new">新番入庫</div>
+        <div class="tab-item" data-tab="borrow">即刻可借</div>
+        <div class="tab-item" data-tab="recent">最新動靜</div>
+        <div class="tab-item" data-tab="meetup">現場限定</div>
+      </div>
+      <div class="tab-sep"><a class="view-all-link" href="#">查看全部 →</a></div>
+      <div class="grid-section">
+
+        <!-- 新番入庫 -->
+        <div class="tab-grid grid-6 active" data-content="new">
+          <div class="g-card"><div class="g-cover"><div class="art" style="background:linear-gradient(160deg,#5a7a6a,#4a6a5a 55%,#3a5a4a);"></div><span class="g-badge b-go">可借閱</span><div class="g-frame"><div class="g-title">香港城邦論</div><div class="g-chips"><span class="g-chip">本土</span><span class="g-chip">政治</span></div></div></div></div>
+          <div class="g-card"><div class="g-cover"><div class="art" style="background:linear-gradient(160deg,#6a8a7a,#5a7a6a 55%,#4a6a5a);"></div><span class="g-badge b-lent">借出中</span><div class="g-frame"><div class="g-title">我城存歿</div><div class="g-chips"><span class="g-chip">散文</span></div></div></div></div>
+          <div class="g-card"><div class="g-cover"><div class="art" style="background:linear-gradient(160deg,#4a5a8a,#3a4a7a 55%,#2a3a6a);"></div><span class="g-badge b-go">可借閱</span><div class="g-frame"><div class="g-title">異鄉人的十年</div><div class="g-chips"><span class="g-chip">海外</span></div></div></div></div>
+          <div class="g-card"><div class="g-cover"><div class="art" style="background:linear-gradient(160deg,#7a6a5a,#6a5a4a 55%,#5a4a3a);"></div><span class="g-badge b-go">可借閱</span><div class="g-frame"><div class="g-title">重慶大廈</div><div class="g-chips"><span class="g-chip">紀實</span></div></div></div></div>
+          <div class="g-card"><div class="g-cover"><div class="art" style="background:linear-gradient(160deg,#5a6a7a,#4a5a6a 55%,#3a4a5a);"></div><span class="g-badge b-ex">可交換</span><div class="g-frame"><div class="g-title">地厚天高</div><div class="g-chips"><span class="g-chip">紀錄片</span></div></div></div></div>
+          <div class="g-card"><div class="g-cover"><div class="art" style="background:linear-gradient(160deg,#9a7a6a,#8a6a5a 55%,#7a5a4a);"></div><span class="g-badge b-go">可借閱</span><div class="g-frame"><div class="g-title">銅鑼灣書店</div><div class="g-chips"><span class="g-chip m64">六四</span><span class="g-chip">禁書</span></div></div></div></div>
+        </div>
+
+        <!-- 即刻可借 -->
+        <div class="tab-grid grid-6" data-content="borrow">
+          <div class="g-card"><div class="g-cover"><div class="art" style="background:linear-gradient(160deg,#6a7a5a,#5a6a4a 55%,#4a5a3a);"></div><span class="g-badge b-go">可借閱</span><div class="g-frame"><div class="g-title">天安門的力量</div><div class="g-chips"><span class="g-chip m64">六四</span><span class="g-chip">歷史</span></div></div></div></div>
+          <div class="g-card"><div class="g-cover"><div class="art" style="background:linear-gradient(160deg,#5a5a7a,#4a4a6a 55%,#3a3a5a);"></div><span class="g-badge b-go">可借閱</span><div class="g-frame"><div class="g-title">黃雀行動</div><div class="g-chips"><span class="g-chip">回憶錄</span></div></div></div></div>
+          <div class="g-card"><div class="g-cover"><div class="art" style="background:linear-gradient(160deg,#7a8a6a,#6a7a5a 55%,#5a6a4a);"></div><span class="g-badge b-go">可借閱</span><div class="g-frame"><div class="g-title">那些年，我在香港</div><div class="g-chips"><span class="g-chip">散文</span></div></div></div></div>
+          <div class="g-card"><div class="g-cover"><div class="art" style="background:linear-gradient(160deg,#8a7a8a,#7a6a7a 55%,#6a5a6a);"></div><span class="g-badge b-go">可借閱</span><div class="g-frame"><div class="g-title">香港簡史</div><div class="g-chips"><span class="g-chip">歷史</span></div></div></div></div>
+          <div class="g-card"><div class="g-cover"><div class="art" style="background:linear-gradient(160deg,#6a8a8a,#5a7a7a 55%,#4a6a6a);"></div><span class="g-badge b-go">可借閱</span><div class="g-frame"><div class="g-title">離散之後</div><div class="g-chips"><span class="g-chip">海外</span></div></div></div></div>
+          <div class="g-card"><div class="g-cover"><div class="art" style="background:linear-gradient(160deg,#7a6a8a,#6a5a7a 55%,#5a4a6a);"></div><span class="g-badge b-go">可借閱</span><div class="g-frame"><div class="g-title">自由的滋味</div><div class="g-chips"><span class="g-chip">文學</span></div></div></div></div>
+        </div>
+
+        <!-- 最新動靜 -->
+        <div class="tab-grid grid-6" data-content="recent">
+          <div class="g-card"><div class="g-cover"><div class="art" style="background:linear-gradient(160deg,#8a8a6a,#7a7a5a 55%,#6a6a4a);"></div><span class="g-badge b-lent">借出中</span><div class="g-frame"><div class="g-title">未竟的革命</div><div class="g-chips"><span class="g-chip">政治</span></div></div></div></div>
+          <div class="g-card"><div class="g-cover"><div class="art" style="background:linear-gradient(160deg,#6a7a8a,#5a6a7a 55%,#4a5a6a);"></div><span class="g-badge b-go">可借閱</span><div class="g-frame"><div class="g-title">歸來仍是少年</div><div class="g-chips"><span class="g-chip">小說</span></div></div></div></div>
+          <div class="g-card"><div class="g-cover"><div class="art" style="background:linear-gradient(160deg,#8a6a7a,#7a5a6a 55%,#6a4a5a);"></div><span class="g-badge b-gift">可贈予</span><div class="g-frame"><div class="g-title">獅子山下的日子</div><div class="g-chips"><span class="g-chip">散文</span></div></div></div></div>
+          <div class="g-card"><div class="g-cover"><div class="art" style="background:linear-gradient(160deg,#5a8a7a,#4a7a6a 55%,#3a6a5a);"></div><span class="g-badge b-ex">可交換</span><div class="g-frame"><div class="g-title">維城記</div><div class="g-chips"><span class="g-chip">歷史</span></div></div></div></div>
+          <div class="g-card"><div class="g-cover"><div class="art" style="background:linear-gradient(160deg,#7a8a7a,#6a7a6a 55%,#5a6a5a);"></div><span class="g-badge b-go">可借閱</span><div class="g-frame"><div class="g-title">消失的檔案</div><div class="g-chips"><span class="g-chip">紀錄片</span></div></div></div></div>
+          <div class="g-card"><div class="g-cover"><div class="art" style="background:linear-gradient(160deg,#8a7a6a,#7a6a5a 55%,#6a5a4a);"></div><span class="g-badge b-lent">借出中</span><div class="g-frame"><div class="g-title">流水革命</div><div class="g-chips"><span class="g-chip mumb">雨傘</span></div></div></div></div>
+        </div>
+
+        <!-- 現場限定 -->
+        <div class="tab-grid grid-6" data-content="meetup">
+          <div class="g-card"><div class="g-cover"><div class="art" style="background:linear-gradient(160deg,#7a7a5a,#6a6a4a 55%,#5a5a3a);"></div><span class="g-badge b-meetup">現場限定</span><div class="g-frame"><div class="g-title">十年</div><div class="g-chips"><span class="g-chip">電影</span></div></div></div></div>
+          <div class="g-card"><div class="g-cover"><div class="art" style="background:linear-gradient(160deg,#6a6a8a,#5a5a7a 55%,#4a4a6a);"></div><span class="g-badge b-meetup">現場限定</span><div class="g-frame"><div class="g-title">佔中日記</div><div class="g-chips"><span class="g-chip mumb">雨傘</span></div></div></div></div>
+          <div class="g-card"><div class="g-cover"><div class="art" style="background:linear-gradient(160deg,#8a6a6a,#7a5a5a 55%,#6a4a4a);"></div><span class="g-badge b-meetup">現場限定</span><div class="g-frame"><div class="g-title">願榮光歸香港</div><div class="g-chips"><span class="g-chip">音樂</span></div></div></div></div>
+          <div class="g-card"><div class="g-cover"><div class="art" style="background:linear-gradient(160deg,#5a7a5a,#4a6a4a 55%,#3a5a3a);"></div><span class="g-badge b-meetup">現場限定</span><div class="g-frame"><div class="g-title">港人字講</div><div class="g-chips"><span class="g-chip">語言</span></div></div></div></div>
+          <div class="g-card"><div class="g-cover"><div class="art" style="background:linear-gradient(160deg,#7a5a8a,#6a4a7a 55%,#5a3a6a);"></div><span class="g-badge b-meetup">現場限定</span><div class="g-frame"><div class="g-title">方言與身份</div><div class="g-chips"><span class="g-chip">文化</span></div></div></div></div>
+          <div class="g-card"><div class="g-cover"><div class="art" style="background:linear-gradient(160deg,#8a8a5a,#7a7a4a 55%,#6a6a3a);"></div><span class="g-badge b-meetup">現場限定</span><div class="g-frame"><div class="g-title">香港味道</div><div class="g-chips"><span class="g-chip">飲食</span></div></div></div></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="fab"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></div>
+
+  <div class="nav">
+    <div class="ntab active"><div class="iwrap"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></svg></div><span class="tl">首頁</span></div>
+    <div class="ntab"><div class="iwrap"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div><span class="tl">尋書</span></div>
+    <div class="ntab"><div class="iwrap"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h11v16H6a2 2 0 0 1-2-2z"/><path d="M15 8h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2"/><line x1="7" y1="8" x2="12" y2="8"/><line x1="7" y1="12" x2="12" y2="12"/></svg></div><span class="tl">新聞</span></div>
+    <div class="ntab"><div class="iwrap"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div><span class="tl">書況</span></div>
+    <div class="ntab"><div class="iwrap"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="9" y1="7" x2="15" y2="7"/><line x1="9" y1="11" x2="15" y2="11"/></svg></div><span class="tl">書架</span></div>
+  </div>
+</div></div>
+
+<script>
+document.querySelectorAll('.tab-item').forEach(function(tab){
+  tab.addEventListener('click',function(){
+    document.querySelectorAll('.tab-item').forEach(function(t){t.classList.remove('active');});
+    tab.classList.add('active');
+    var key=tab.getAttribute('data-tab');
+    document.querySelectorAll('.tab-grid').forEach(function(g){g.classList.remove('active');});
+    document.querySelector('.tab-grid[data-content="'+key+'"]').classList.add('active');
+  });
+});
+</script>
+
+</body>
+</html>

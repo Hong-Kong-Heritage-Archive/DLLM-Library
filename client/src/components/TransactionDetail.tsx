@@ -279,13 +279,13 @@ const getActionButtonDescription = (
     cancel:
       status === TransactionStatus.Pending
         ? t(
-          "transactions.actionCancelPendingDescription",
-          "Cancel this transaction request. The item will remain with the current holder.",
-        )
+            "transactions.actionCancelPendingDescription",
+            "Cancel this transaction request. The item will remain with the current holder.",
+          )
         : t(
-          "transactions.actionCancelApprovedDescription",
-          "Cancel this approved transaction. Use this if you can no longer proceed with the exchange.",
-        ),
+            "transactions.actionCancelApprovedDescription",
+            "Cancel this approved transaction. Use this if you can no longer proceed with the exchange.",
+          ),
   };
 
   return actionDescriptionMap[action] || "";
@@ -308,10 +308,20 @@ const qrWrapperSx = {
 };
 const sectionPaperSx = { p: 3, mb: 3 };
 const sectionTitleSx = { mb: 2 };
-const currentStatusBoxSx = { mt: 3, p: 2, bgcolor: "action.hover", borderRadius: 1 };
+const currentStatusBoxSx = {
+  mt: 3,
+  p: 2,
+  bgcolor: "action.hover",
+  borderRadius: 1,
+};
 const boldSubtitleSx = { mb: 1, fontWeight: "bold" };
 const inlineIconRowSx = { display: "flex", alignItems: "center", gap: 1 };
-const actionsColumnSx = { display: "flex", flexDirection: "column", gap: 2, mt: 3 };
+const actionsColumnSx = {
+  display: "flex",
+  flexDirection: "column",
+  gap: 2,
+  mt: 3,
+};
 const actionHintSx = { display: "block", mt: 0.5, px: 1 };
 const compactDividerSx = { my: 1 };
 const headingWithIconSx = { mb: 2, display: "flex", alignItems: "center" };
@@ -521,9 +531,9 @@ const TransactionDetailPage: React.FC = () => {
         <Alert severity="error">
           {error
             ? `${t(
-              "transactions.errorLoading",
-              "Error loading transaction",
-            )}: ${error.message}`
+                "transactions.errorLoading",
+                "Error loading transaction",
+              )}: ${error.message}`
             : t("transactions.notFound", "Transaction not found")}
         </Alert>
       </Container>
@@ -611,16 +621,18 @@ const TransactionDetailPage: React.FC = () => {
   // Generate the full transaction URL
   const transactionUrl = `${window.location.origin}/transaction/${transactionId}`;
 
-  const workflowState: TransactionWorkflowState = buildTransactionWorkflowState({
-    status: transaction.status,
-    isOwner: isOwner || false,
-    isHolder: isHolder || false,
-    isRequestor: isRequestor || false,
-    isReceiver: isReceiver || false,
-    isQuickExchange: isQuickExchange || false,
-    isAdmin,
-    translate: (key, fallback) => t(key, fallback),
-  });
+  const workflowState: TransactionWorkflowState = buildTransactionWorkflowState(
+    {
+      status: transaction.status,
+      isOwner: isOwner || false,
+      isHolder: isHolder || false,
+      isRequestor: isRequestor || false,
+      isReceiver: isReceiver || false,
+      isQuickExchange: isQuickExchange || false,
+      isAdmin,
+      translate: (key, fallback) => t(key, fallback),
+    },
+  );
 
   // Determine transaction type
   const getTransactionType = ():
@@ -628,7 +640,6 @@ const TransactionDetailPage: React.FC = () => {
     | "directExchange"
     | "exchangePoint"
     | null => {
-
     if (!transaction) return null;
 
     // Check if it's an exchange point transaction
@@ -693,9 +704,7 @@ const TransactionDetailPage: React.FC = () => {
             workflowState.heading,
           )}
         </Typography>
-        <Typography variant="body2">
-          {workflowState.description}
-        </Typography>
+        <Typography variant="body2">{workflowState.description}</Typography>
         {transaction.status === TransactionStatus.Pending &&
           (() => {
             // Waiting requests close 14 days after they're sent (Issue #258).
@@ -705,15 +714,28 @@ const TransactionDetailPage: React.FC = () => {
             return (
               <Typography
                 variant="body2"
-                sx={{ mt: 1, pt: 1, borderTop: "1px solid", borderColor: "divider" }}
+                sx={{
+                  mt: 1,
+                  pt: 1,
+                  borderTop: "1px solid",
+                  borderColor: "divider",
+                }}
               >
                 <strong>
                   {close.daysLeft <= 1
-                    ? t("transactions.closesWithinDay", "Closes {{date}}, within a day", { date })
-                    : t("transactions.closesOn", "Closes {{date}} ({{days}} days left)", {
-                      date,
-                      days: close.daysLeft,
-                    })}
+                    ? t(
+                        "transactions.closesWithinDay",
+                        "Closes {{date}}, within a day",
+                        { date },
+                      )
+                    : t(
+                        "transactions.closesOn",
+                        "Closes {{date}} ({{days}} days left)",
+                        {
+                          date,
+                          days: close.daysLeft,
+                        },
+                      )}
                   .
                 </strong>{" "}
                 {t(
@@ -760,23 +782,25 @@ const TransactionDetailPage: React.FC = () => {
         </Box>
 
         <Box sx={actionsColumnSx}>
-          {workflowState.primaryAction === "approve" && (isOwner || isRequestor) && (
-            <Alert severity="info" icon={<CheckCircleIcon />}>
-              {t(
-                "transactions.workflow.approveHint",
-                "Approval is current next step. Use transaction workflow controls available in your current release.",
-              )}
-            </Alert>
-          )}
+          {workflowState.primaryAction === "approve" &&
+            (isOwner || isRequestor) && (
+              <Alert severity="info" icon={<CheckCircleIcon />}>
+                {t(
+                  "transactions.workflow.approveHint",
+                  "Approval is current next step. Use transaction workflow controls available in your current release.",
+                )}
+              </Alert>
+            )}
 
-          {workflowState.primaryAction === "handoff" && (isOwner || isHolder) && (
-            <Alert severity="info" icon={<LocalShippingIcon />}>
-              {t(
-                "transactions.workflow.handoffHint",
-                "Handoff is current next step. Record transfer with workflow controls available in your current release.",
-              )}
-            </Alert>
-          )}
+          {workflowState.primaryAction === "handoff" &&
+            (isOwner || isHolder) && (
+              <Alert severity="info" icon={<LocalShippingIcon />}>
+                {t(
+                  "transactions.workflow.handoffHint",
+                  "Handoff is current next step. Record transfer with workflow controls available in your current release.",
+                )}
+              </Alert>
+            )}
 
           {(isOwner || isRequestor) &&
             (transaction.status === TransactionStatus.Pending ||
@@ -820,24 +844,39 @@ const TransactionDetailPage: React.FC = () => {
                     color="success"
                     onClick={handleReceiveClick}
                     disabled={actionLoading === "receive"}
-                    startIcon={actionLoading === "receive" ? (<CircularProgress size={20} />) : (<DoneIcon />)}
+                    startIcon={
+                      actionLoading === "receive" ? (
+                        <CircularProgress size={20} />
+                      ) : (
+                        <DoneIcon />
+                      )
+                    }
                     fullWidth
                   >
-                    {t("transactions.receive", "Confirm and document condition photos")}
+                    {t(
+                      "transactions.receive",
+                      "Confirm and document condition photos",
+                    )}
                   </Button>
                   <Typography
                     variant="caption"
                     color="text.secondary"
                     sx={actionHintSx}
                   >
-                    {getActionButtonDescription(t, "receive", transaction.status)}
+                    {getActionButtonDescription(
+                      t,
+                      "receive",
+                      transaction.status,
+                    )}
                   </Typography>
                 </Box>
 
                 {isQuickExchange && !user && (
                   <Alert severity="info">
-                    {t("transactions.signInToConfirm",
-                      "Please sign in or create an account to confirm receipt of this item.")}
+                    {t(
+                      "transactions.signInToConfirm",
+                      "Please sign in or create an account to confirm receipt of this item.",
+                    )}
                   </Alert>
                 )}
               </>
@@ -857,10 +896,13 @@ const TransactionDetailPage: React.FC = () => {
             ((isReceiver || isQuickExchange || isHolder) &&
               transaction.status === TransactionStatus.Transfered)
           ) && (
-              <Alert severity="info">
-                {t("transactions.noActionsAvailable", "No actions available for this transaction.")}
-              </Alert>
-            )}
+            <Alert severity="info">
+              {t(
+                "transactions.noActionsAvailable",
+                "No actions available for this transaction.",
+              )}
+            </Alert>
+          )}
 
           {/* Share Button - Always available */}
           <Divider sx={compactDividerSx} />
@@ -889,10 +931,7 @@ const TransactionDetailPage: React.FC = () => {
 
       {/* Transaction Info */}
       <Paper elevation={1} sx={sectionPaperSx}>
-        <Typography
-          variant="h6"
-          sx={headingWithIconSx}
-        >
+        <Typography variant="h6" sx={headingWithIconSx}>
           <SwapHorizIcon sx={iconStartSx} />
           {t("transactions.transactionInfo", "Transaction Information")}
         </Typography>
@@ -937,10 +976,7 @@ const TransactionDetailPage: React.FC = () => {
 
       {/* Participants Info */}
       <Paper elevation={1} sx={sectionPaperSx}>
-        <Typography
-          variant="h6"
-          sx={headingWithIconSx}
-        >
+        <Typography variant="h6" sx={headingWithIconSx}>
           <PersonIcon sx={iconStartSx} />
           {t("transactions.participants", "Participants")}
         </Typography>
@@ -957,13 +993,14 @@ const TransactionDetailPage: React.FC = () => {
               title={t("user.viewProfile", "View user profile")}
             >
               <CardContent>
-                <Typography
-                  variant="subtitle1"
-                  sx={participantTitlePrimarySx}
-                >
+                <Typography variant="subtitle1" sx={participantTitlePrimarySx}>
                   {t("transactions.requestorInfo", "Requested by")}
                 </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ mb: 1 }}
+                >
                   {t(
                     "transactions.requestorRelationship",
                     "This person initiated the exchange request.",
@@ -994,17 +1031,18 @@ const TransactionDetailPage: React.FC = () => {
                     }
                   />
                 </ListItem>
-                {workflowState.showSensitiveDetails && transaction.requestor?.address && (
-                  <ListItem sx={{ px: 0 }}>
-                    <ListItemIcon>
-                      <HomeIcon color="primary" />
-                    </ListItemIcon>
-                    <ListItemText
-                      primary={t("user.address", "Address")}
-                      secondary={transaction.requestor.address}
-                    />
-                  </ListItem>
-                )}
+                {workflowState.showSensitiveDetails &&
+                  transaction.requestor?.address && (
+                    <ListItem sx={{ px: 0 }}>
+                      <ListItemIcon>
+                        <HomeIcon color="primary" />
+                      </ListItemIcon>
+                      <ListItemText
+                        primary={t("user.address", "Address")}
+                        secondary={transaction.requestor.address}
+                      />
+                    </ListItem>
+                  )}
               </CardContent>
             </Card>
           </Grid>
@@ -1015,7 +1053,10 @@ const TransactionDetailPage: React.FC = () => {
               <Grid size={{ xs: 12, md: 4 }}>
                 <Card
                   elevation={0}
-                  sx={{ ...participantCardBaseSx, borderColor: "secondary.light" }}
+                  sx={{
+                    ...participantCardBaseSx,
+                    borderColor: "secondary.light",
+                  }}
                   onClick={() =>
                     handleNavigate(`/user/${transaction.receiver?.id}`)
                   }
@@ -1028,7 +1069,11 @@ const TransactionDetailPage: React.FC = () => {
                     >
                       {t("transactions.receiverInfo", "Will receive the item")}
                     </Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      sx={{ mb: 1 }}
+                    >
                       {t(
                         "transactions.receiverRelationship",
                         "This person is the intended recipient of the handoff.",
@@ -1055,21 +1100,25 @@ const TransactionDetailPage: React.FC = () => {
                         secondary={
                           workflowState.showSensitiveDetails
                             ? transaction.receiver?.email
-                            : t("transactions.privateContact", "Private contact")
+                            : t(
+                                "transactions.privateContact",
+                                "Private contact",
+                              )
                         }
                       />
                     </ListItem>
-                    {workflowState.showSensitiveDetails && transaction.receiver?.address && (
-                      <ListItem sx={{ px: 0 }}>
-                        <ListItemIcon>
-                          <HomeIcon color="secondary" />
-                        </ListItemIcon>
-                        <ListItemText
-                          primary={t("user.address", "Address")}
-                          secondary={transaction.receiver.address}
-                        />
-                      </ListItem>
-                    )}
+                    {workflowState.showSensitiveDetails &&
+                      transaction.receiver?.address && (
+                        <ListItem sx={{ px: 0 }}>
+                          <ListItemIcon>
+                            <HomeIcon color="secondary" />
+                          </ListItemIcon>
+                          <ListItemText
+                            primary={t("user.address", "Address")}
+                            secondary={transaction.receiver.address}
+                          />
+                        </ListItem>
+                      )}
                   </CardContent>
                 </Card>
               </Grid>
@@ -1086,13 +1135,14 @@ const TransactionDetailPage: React.FC = () => {
               title={t("user.viewProfile", "View user profile")}
             >
               <CardContent>
-                <Typography
-                  variant="subtitle1"
-                  sx={participantTitleInfoSx}
-                >
+                <Typography variant="subtitle1" sx={participantTitleInfoSx}>
                   {t("transactions.holderInfo", "Currently holding the item")}
                 </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ mb: 1 }}
+                >
                   {t(
                     "transactions.holderRelationship",
                     "This person is currently responsible for the item until the exchange progresses.",
@@ -1103,8 +1153,22 @@ const TransactionDetailPage: React.FC = () => {
                     <AccountBoxIcon color="info" />
                   </ListItemIcon>
                   <ListItemText
-                    primary={holder ? t("item.holder", "Holder") : t("item.owner", "Owner")}
-                    secondary={holder ? t("transactions.holderIsRequestor", "Requestor has the item") : t("transactions.ownerHasItem", "Owner is holding the item")}
+                    primary={
+                      holder
+                        ? t("item.holder", "Holder")
+                        : t("item.owner", "Owner")
+                    }
+                    secondary={
+                      holder
+                        ? t(
+                            "transactions.holderIsRequestor",
+                            "Requestor has the item",
+                          )
+                        : t(
+                            "transactions.ownerHasItem",
+                            "Owner is holding the item",
+                          )
+                    }
                   />
                 </ListItem>
               </CardContent>
@@ -1187,12 +1251,12 @@ const TransactionDetailPage: React.FC = () => {
       {/* Exchange Location Map */}
       {location && (
         <Paper elevation={1} sx={sectionPaperSx}>
-          <Typography
-            variant="h6"
-            sx={headingWithIconSx}
-          >
+          <Typography variant="h6" sx={headingWithIconSx}>
             <LocationOnIcon sx={iconStartSx} />
-            {t("transactions.proposedExchangeLocation", "Proposed Exchange Location")}
+            {t(
+              "transactions.proposedExchangeLocation",
+              "Proposed Exchange Location",
+            )}
           </Typography>
 
           <Box sx={mapContainerBoxSx}>
@@ -1219,94 +1283,24 @@ const TransactionDetailPage: React.FC = () => {
         </Paper>
       )}
 
-      {/* Transaction Flow Diagram - NEW SECTION */}
-      {transactionType && (
-        <Paper elevation={1} sx={sectionPaperSx}>
-          <Typography
-            variant="h6"
-            sx={headingWithIconSx}
-          >
-            <InfoIcon sx={iconStartSx} />
-            {t("transactions.transactionFlow", "Transaction Flow")}
-          </Typography>
-
-          <Alert severity="info" sx={{ mb: 2 }}>
-            <Typography variant="body2">
-              {transactionType === "faceToFace" &&
-                t(
-                  "transactions.flowDescriptionFaceToFace",
-                  "This is a Face-to-Face Quick Exchange. Review the flow diagram below to understand the steps involved.",
-                )}
-              {transactionType === "directExchange" &&
-                t(
-                  "transactions.flowDescriptionDirectExchange",
-                  "This is a Direct Exchange at an agreed location. Review the flow diagram below to understand the steps involved.",
-                )}
-              {transactionType === "exchangePoint" &&
-                t(
-                  "transactions.flowDescriptionExchangePoint",
-                  "This is an Exchange via Public Exchange Point. This involves two separate phases. Review the flow diagram below to understand the steps involved.",
-                )}
-            </Typography>
-          </Alert>
-
-          <Box sx={flowFrameSx}>
-            {transactionType === "faceToFace" && (
-              <img
-                src={"/images/Face-to-Face.jpg"}
-                alt={t(
-                  "transactions.faceToFaceDiagramAlt",
-                  "Face-to-Face Transaction Diagram",
-                )}
-                style={flowImageStyle}
-              />
-            )}
-            {transactionType === "directExchange" && (
-              <img
-                src={"/images/Direct-exchange.jpg"}
-                alt={t(
-                  "transactions.directExchangeDiagramAlt",
-                  "Direct Exchange Diagram",
-                )}
-                style={flowImageStyle}
-              />
-            )}
-            {transactionType === "exchangePoint" && (
-              <img
-                src={"/images/Public-Exchange.jpg"}
-                alt={t(
-                  "transactions.exchangePointDiagramAlt",
-                  "Exchange Point Diagram",
-                )}
-                style={flowImageStyle}
-              />
-            )}
-          </Box>
-        </Paper>
-      )}
-
       {/* Add Receipt Images Section - Show when completed */}
       {transaction.status === TransactionStatus.Completed &&
         transaction.images &&
         transaction.images.length > 0 && (
           <Paper elevation={1} sx={{ p: 3, mb: 3 }}>
-            <Typography
-              variant="h6"
-              sx={headingWithIconSx}
-            >
+            <Typography variant="h6" sx={headingWithIconSx}>
               <ImageIcon sx={iconStartSx} />
               {t("transactions.receiptImages", "Item Condition at Receipt")}
             </Typography>
 
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              {t("transactions.receiptImagesDescription", "Photos taken when the item was received, documenting its condition.")}
+              {t(
+                "transactions.receiptImagesDescription",
+                "Photos taken when the item was received, documenting its condition.",
+              )}
             </Typography>
 
-            <ImageList
-              sx={receiptImageListSx}
-              cols={3}
-              rowHeight={200}
-            >
+            <ImageList sx={receiptImageListSx} cols={3} rowHeight={200}>
               {transaction.images.map((image, index) => (
                 <ImageListItem key={index}>
                   <img
@@ -1336,7 +1330,12 @@ const TransactionDetailPage: React.FC = () => {
         onClose={handleCloseAuthDialog}
         onSuccess={handleAuthSuccess}
         onForgotPassword={() => {
-          alert(t("auth.resetPasswordInfo", "Please contact support to reset your password."));
+          alert(
+            t(
+              "auth.resetPasswordInfo",
+              "Please contact support to reset your password.",
+            ),
+          );
         }}
         defaultIsSignUp={authDefaultSignUp}
       />
