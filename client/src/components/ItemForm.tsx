@@ -8,7 +8,6 @@ import {
   TextField,
   Box,
   MenuItem,
-  CircularProgress,
   Alert,
   Grid,
   Card,
@@ -23,7 +22,6 @@ import {
   Typography,
 } from "@mui/material";
 import {
-  CloudUpload,
   Delete,
   PhotoCamera,
   PhotoLibrary,
@@ -43,8 +41,9 @@ import {
   Language,
   Item,
   User,
+  Role,
 } from "../generated/graphql";
-import { batchProcessImages, ProcessedImage } from "../utils/ImageProcessor";
+import { batchProcessImages } from "../utils/ImageProcessor";
 import {
   uploadImages,
   ImagePreview,
@@ -166,6 +165,44 @@ interface ItemFormProps {
   onError?: (message: string) => void;
 }
 
+interface OriginalItemValues {
+  name: string;
+  condition: ItemCondition;
+  description: string;
+  publishedYear: number | "";
+  status: ItemStatus;
+  language: Language;
+  images: string[];
+  deposit: number;
+  classifications: string[];
+  contentRating: number;
+}
+
+const MAX_IMAGE_SIZE = 1920;
+const IMAGE_QUALITY = 0.5;
+
+const getDefaultLanguage = (languageCode: string) =>
+  languageCode.toLowerCase().startsWith("zh") ? Language.ZhHk : Language.En;
+
+const haveSameOrderedValues = (left: string[], right: string[]) =>
+  left.length === right.length && left.every((value, index) => value === right[index]);
+
+const haveSameUnorderedValues = (left: string[], right: string[]) =>
+  JSON.stringify([...left].sort()) === JSON.stringify([...right].sort());
+
+const toExistingImagePreview = (url: string, index: number): ImagePreview => ({
+  url,
+  file: new File([], `existing-${index}`),
+  originalFile: new File([], `existing-${index}`),
+  width: 0,
+  height: 0,
+  size: 0,
+  compressionApplied: false,
+  finalQuality: 1,
+  isExisting: true,
+  gsUrl: url,
+});
+
 const ItemForm: React.FC<ItemFormProps> = ({
   open,
   user,
@@ -184,39 +221,29 @@ const ItemForm: React.FC<ItemFormProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
-  const [dialogOpen, setDialogOpen] = useState(open);
   const [name, setName] = useState("");
   const [isbn, setIsbn] = useState("");
   const [condition, setCondition] = useState<ItemCondition>(ItemCondition.New);
   const [description, setDescription] = useState("");
   const [deposit, setDeposit] = useState<number>(0);
   const [imageFiles, setImageFiles] = useState<ImagePreview[]>([]);
-  const [language, setLanguage] = useState<Language>(
-    i18n.language.toLowerCase().startsWith("zh") ? Language.ZhHk : Language.En,
+  const [language, setLanguage] = useState<Language>(() =>
+    getDefaultLanguage(i18n.language),
   );
   const [publishedYear, setPublishedYear] = useState<number | "">("");
   const [status, setStatus] = useState<ItemStatus>(ItemStatus.Available);
   const [formError, setFormError] = useState<string | null>(null);
   const [showSuccessSnackbar, setShowSuccessSnackbar] = useState(false);
   const [classifications, setClassifications] = useState<string[]>([]);
-  const [contentRating, setContentRating] = useState<number>(DEFAULT_CONTENT_RATING);
+  const [contentRating, setContentRating] = useState<number>(
+    DEFAULT_CONTENT_RATING,
+  );
 
-  const isAdmin = user.role === "ADMIN";
+  const isAdmin = user.role === Role.Admin;
 
   // Store original values for edit mode comparison
-  const [originalValues, setOriginalValues] = useState<{
-    name: string;
-    isbn: string;
-    condition: ItemCondition;
-    description: string;
-    publishedYear: number | "";
-    status: ItemStatus;
-    language: Language;
-    images: string[];
-    deposit: number;
-    classifications: string[];
-    contentRating: number;
-  } | null>(null);
+  const [originalValues, setOriginalValues] =
+    useState<OriginalItemValues | null>(null);
 
   // Image menu states
   const [imageMenuAnchor, setImageMenuAnchor] = useState<null | HTMLElement>(
@@ -232,10 +259,6 @@ const ItemForm: React.FC<ItemFormProps> = ({
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
 
-  // Image processing settings
-  const maxImageSize = 1920;
-  const imageQuality = 0.5;
-
   // Populate form when item changes (edit mode)
   useEffect(() => {
     if (item && open) {
@@ -245,15 +268,11 @@ const ItemForm: React.FC<ItemFormProps> = ({
         item.description?.replace(/#Uncategorized\b/gi, "") || "";
       const itemPublishedYear = item.publishedYear ?? "";
       const itemStatus = item.status || ItemStatus.Available;
-      const itemLanguage =
-        item.language ||
-        (i18n.language.toLowerCase().startsWith("zh")
-          ? Language.ZhHk
-          : Language.En);
+      const itemLanguage = item.language || getDefaultLanguage(i18n.language);
       const itemImages = item.images || [];
       const itemDeposit = item.deposit || 0;
-      const itemClassifications = item.clssfctns || [];
-      console.log(`${item.name} isbn: ${item.isbn}`);
+      const itemClassifications = [...(item.clssfctns || [])];
+      const itemContentRating = item.contentRating ?? DEFAULT_CONTENT_RATING;
 
       setName(itemName);
       setIsbn(item.isbn || "");
@@ -262,7 +281,6 @@ const ItemForm: React.FC<ItemFormProps> = ({
       setPublishedYear(itemPublishedYear);
       setStatus(itemStatus);
       setLanguage(itemLanguage);
-      const itemContentRating = (item as any).contentRating ?? DEFAULT_CONTENT_RATING;
       setDeposit(itemDeposit);
       setClassifications(itemClassifications);
       setContentRating(itemContentRating);
@@ -278,23 +296,11 @@ const ItemForm: React.FC<ItemFormProps> = ({
         images: itemImages,
         deposit: itemDeposit,
         classifications: itemClassifications,
-        contentRating: (item as any).contentRating ?? DEFAULT_CONTENT_RATING,
-        isbn: item.isbn || "",
+        contentRating: itemContentRating,
       });
 
       // Convert existing images to ImagePreview format
-      const existingImages: ImagePreview[] = itemImages.map((url, index) => ({
-        url,
-        file: new File([], `existing-${index}`),
-        originalFile: new File([], `existing-${index}`),
-        width: 0,
-        height: 0,
-        size: 0,
-        compressionApplied: false,
-        finalQuality: 1,
-        isExisting: true,
-        gsUrl: url,
-      }));
+      const existingImages = itemImages.map(toExistingImagePreview);
       setImageFiles(existingImages);
     }
   }, [item, open, i18n.language]);
@@ -333,8 +339,6 @@ const ItemForm: React.FC<ItemFormProps> = ({
 
   const handleClose = () => {
     onClose?.();
-    setDialogOpen(false);
-
     // Cleanup object URLs for new images only
     imageFiles.forEach((image) => {
       if (!image.isExisting) {
@@ -344,14 +348,11 @@ const ItemForm: React.FC<ItemFormProps> = ({
 
     // Reset form state
     setName("");
+    setIsbn("");
     setCondition(ItemCondition.New);
     setDescription("");
     setImageFiles([]);
-    setLanguage(
-      i18n.language.toLowerCase().startsWith("zh")
-        ? Language.ZhHk
-        : Language.En,
-    );
+    setLanguage(getDefaultLanguage(i18n.language));
     setPublishedYear("");
     setStatus(ItemStatus.Available);
     setFormError(null);
@@ -433,9 +434,9 @@ const ItemForm: React.FC<ItemFormProps> = ({
       const processedImages = await batchProcessImages(
         validFiles,
         {
-          maxSize: maxImageSize,
+          maxSize: MAX_IMAGE_SIZE,
           maxFileSizeKB: 500,
-          initialQuality: imageQuality,
+          initialQuality: IMAGE_QUALITY,
           minQuality: 0.3,
           preferJPEG: true,
         },
@@ -462,15 +463,7 @@ const ItemForm: React.FC<ItemFormProps> = ({
     }
   };
 
-  const handleFileSelect = async (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
-    const files = event.target.files;
-    await processFiles(files);
-    event.target.value = "";
-  };
-
-  const handleCameraCapture = async (
+  const handleImageInput = async (
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
     const files = event.target.files;
@@ -496,7 +489,8 @@ const ItemForm: React.FC<ItemFormProps> = ({
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (!name.trim()) {
+    const trimmedName = name.trim();
+    if (!trimmedName) {
       setFormError(t("item.nameRequired"));
       return;
     }
@@ -582,8 +576,8 @@ const ItemForm: React.FC<ItemFormProps> = ({
 
         // Only include changed fields
         if (originalValues) {
-          if (name.trim() !== originalValues.name) {
-            variables.name = name;
+          if (trimmedName !== originalValues.name) {
+            variables.name = trimmedName;
           }
 
           if (condition !== originalValues.condition) {
@@ -621,26 +615,26 @@ const ItemForm: React.FC<ItemFormProps> = ({
           }
 
           // Check if images have changed
-          const hasImageChanges =
-            newImages.length > 0 ||
-            allImageUrls.length !== originalValues.images.length ||
-            JSON.stringify(allImageUrls) !==
-            JSON.stringify(originalValues.images);
+          const hasImageChanges = !haveSameOrderedValues(
+            allImageUrls,
+            originalValues.images,
+          );
 
           if (hasImageChanges) {
             variables.images = allImageUrls;
           }
 
           // Check if classifications have changed
-          const hasClassificationChanges =
-            JSON.stringify(classifications.sort()) !==
-            JSON.stringify((originalValues?.classifications || []).sort());
+          const hasClassificationChanges = !haveSameUnorderedValues(
+            classifications,
+            originalValues.classifications,
+          );
 
           if (hasClassificationChanges) {
             variables.classifications = classifications;
           }
 
-          if (contentRating !== (originalValues?.contentRating ?? DEFAULT_CONTENT_RATING)) {
+          if (contentRating !== originalValues.contentRating) {
             variables.contentRating = contentRating;
           }
 
@@ -659,7 +653,7 @@ const ItemForm: React.FC<ItemFormProps> = ({
       } else {
         // Create mode
         const variables: CreateItemMutationVariables = {
-          name,
+          name: trimmedName,
           category: categories,
           condition,
           language,
@@ -701,23 +695,9 @@ const ItemForm: React.FC<ItemFormProps> = ({
 
   return (
     <Box>
-      {!item && (
-        <Button
-          variant="contained"
-          disabled={dialogOpen || open}
-          onClick={() => {
-            if (!dialogOpen && !open) {
-              setDialogOpen(true);
-            }
-          }}
-        >
-          {t("item.create")}
-        </Button>
-      )}
-
-      {(dialogOpen || open) && (
+      {open && (
         <Dialog
-          open={dialogOpen || open}
+          open
           onClose={handleClose}
           maxWidth="md"
           fullWidth
@@ -883,7 +863,7 @@ const ItemForm: React.FC<ItemFormProps> = ({
                   hidden
                   accept="image/*"
                   multiple
-                  onChange={handleFileSelect}
+                  onChange={handleImageInput}
                 />
 
                 <input
@@ -892,7 +872,7 @@ const ItemForm: React.FC<ItemFormProps> = ({
                   hidden
                   accept="image/*"
                   capture="environment"
-                  onChange={handleCameraCapture}
+                  onChange={handleImageInput}
                 />
 
                 {isProcessingImages && (

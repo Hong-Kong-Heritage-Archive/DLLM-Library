@@ -38,6 +38,7 @@ import {
 } from "@mui/icons-material";
 import { useTranslation } from "react-i18next";
 import { ContactMethodType, ContactMethod } from "../generated/graphql";
+import { isHttpsUrl } from "../utils/url";
 
 // Custom icons for social platforms
 const SignalIcon = (props: any) => (
@@ -122,15 +123,6 @@ const ContactMethods: React.FC<ContactMethodsProps> = ({
     return emailRegex.test(email);
   };
 
-  const validateHttpsUrl = (url: string): boolean => {
-    try {
-      const urlObj = new URL(url);
-      return urlObj.protocol === "https:";
-    } catch {
-      return false;
-    }
-  };
-
   const validateContactMethod = (
     type: ContactMethodType,
     value: string,
@@ -161,7 +153,7 @@ const ContactMethods: React.FC<ContactMethodsProps> = ({
         break;
 
       case ContactMethodType.Whatsapp:
-        if (!validateHttpsUrl(trimmedValue)) {
+        if (!isHttpsUrl(trimmedValue)) {
           return {
             isValid: false,
             error: t(
@@ -185,7 +177,7 @@ const ContactMethods: React.FC<ContactMethodsProps> = ({
         break;
 
       case ContactMethodType.Signal:
-        if (!validateHttpsUrl(trimmedValue)) {
+        if (!isHttpsUrl(trimmedValue)) {
           return {
             isValid: false,
             error: t(
@@ -206,7 +198,7 @@ const ContactMethods: React.FC<ContactMethodsProps> = ({
         break;
 
       case ContactMethodType.Telegram:
-        if (!validateHttpsUrl(trimmedValue)) {
+        if (!isHttpsUrl(trimmedValue)) {
           return {
             isValid: false,
             error: t(
@@ -329,14 +321,14 @@ const ContactMethods: React.FC<ContactMethodsProps> = ({
         case ContactMethodType.Signal:
         case ContactMethodType.Telegram:
           // Open URL in new tab
-          if (validateHttpsUrl(value)) {
+          if (isHttpsUrl(value)) {
             window.open(value, "_blank", "noopener,noreferrer");
           }
           break;
 
         default:
           // For other types, try to open as URL or copy to clipboard
-          if (validateHttpsUrl(value)) {
+          if (isHttpsUrl(value)) {
             window.open(value, "_blank", "noopener,noreferrer");
           } else {
             navigator.clipboard?.writeText(value);
@@ -387,7 +379,7 @@ const ContactMethods: React.FC<ContactMethodsProps> = ({
         index !== editingIndex &&
         method.type === currentMethod.type &&
         method.value.trim().toLowerCase() ===
-          currentMethod.value.trim().toLowerCase(),
+        currentMethod.value.trim().toLowerCase(),
     );
 
     if (isDuplicate) {
@@ -529,13 +521,13 @@ const ContactMethods: React.FC<ContactMethodsProps> = ({
         <Alert severity="info" sx={{ mb: 2 }}>
           {readOnly
             ? t(
-                "userProfile.contactMethods.noContactMethodsRead",
-                "No contact methods available",
-              )
+              "userProfile.contactMethods.noContactMethodsRead",
+              "No contact methods available",
+            )
             : t(
-                "userProfile.contactMethods.noContactMethods",
-                "No contact methods added yet. Add some to help others contact you.",
-              )}
+              "userProfile.contactMethods.noContactMethods",
+              "No contact methods added yet. Add some to help others contact you.",
+            )}
         </Alert>
       ) : (
         <List sx={{ maxHeight: maxHeight, overflow: "auto" }}>
@@ -694,13 +686,13 @@ const ContactMethods: React.FC<ContactMethodsProps> = ({
                 <Typography variant="caption" color="text.secondary">
                   {currentMethod.isPublic
                     ? t(
-                        "userProfile.contactMethods.publicHelp",
-                        "This contact method will be visible to all users",
-                      )
+                      "userProfile.contactMethods.publicHelp",
+                      "This contact method will be visible to all users",
+                    )
                     : t(
-                        "userProfile.contactMethods.privateHelp",
-                        "This contact method will only be shared during transactions",
-                      )}
+                      "userProfile.contactMethods.privateHelp",
+                      "This contact method will only be shared during transactions",
+                    )}
                 </Typography>
               </Box>
             }

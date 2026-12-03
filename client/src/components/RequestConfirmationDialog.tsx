@@ -25,7 +25,6 @@ import {
   Stepper,
   Step,
   StepLabel,
-  Autocomplete,
 } from "@mui/material";
 import {
   LocationOn as LocationOnIcon,
@@ -34,46 +33,32 @@ import {
   Edit as EditIcon,
   MenuBook as HolderPlaceIcon,
   MyLocation as YourPlaceIcon,
-  WarningAmber as WarningAmberIcon,
   CheckCircle as CheckCircleIcon,
 } from "@mui/icons-material";
 import { useTranslation } from "react-i18next";
-import { gql, useLazyQuery, useMutation, useQuery } from "@apollo/client";
+import { gql, useMutation, useQuery } from "@apollo/client";
 import { GET_EXCHANGE_POINTS } from "../hook/user";
 import {
   Item,
   User,
   TransactionLocation,
 } from "../generated/graphql";
-import {
-  isUsableSuburbLocation,
-  suburbWithState,
-  suggestSuburbs,
-} from "../utils/suburbName";
 import type { RequestError } from "../utils/requestErrors";
 import { openEmailVerificationDialog } from "../utils/emailVerification";
 import EmailVerificationCard from "./EmailVerificationCard";
 import { requestRecipients } from "../utils/requestRecipients";
-import BoldNames, { nameMarker } from "./BoldNames";
+import BoldNames, { nameMarker } from "../utils/BoldNames";
 import RequestSentCard from "./RequestSentCard";
+import AddressLocationField, {
+  type ResolvedAddressLocation,
+} from "./AddressLocationField";
 
 /** A message shown above the buttons: why sending failed, or that it can go now. */
 export type RequestNotice = RequestError | { kind: "verified" };
 
-// Checks that a suburb can be found on the map before it is saved. updateUser
-// clears the address when it can't resolve it, so we check first.
-const CHECK_MEETING_SUBURB = gql`
-  query CheckMeetingSuburb($address: String!) {
-    geocodeAddress(address: $address) {
-      latitude
-      longitude
-    }
-  }
-`;
-
 // Saves only the address. The server works out the location from it.
-const SAVE_MEETING_SUBURB = gql`
-  mutation SaveMeetingSuburb($address: String) {
+const SAVE_MEETING_ADDRESS = gql`
+  mutation SaveMeetingAddress($address: String) {
     updateUser(address: $address) {
       id
       address
@@ -86,10 +71,8 @@ const SAVE_MEETING_SUBURB = gql`
   }
 `;
 
-type SuburbStatus = "idle" | "checking" | "saved" | "notFound" | "error";
-
 /** The steps a new member must unlock before sending a request (Issue #258). */
-type MissionStep = "verify" | "suburb" | "send";
+type MissionStep = "verify" | "place" | "send";
 
 /**
  * Colour by meaning, not by "something went wrong":
@@ -157,18 +140,9 @@ const RequestConfirmationDialog: React.FC<RequestConfirmationDialogProps> = ({
   // Nothing is pre-selected: the person chooses where to meet (Issue #258, R7).
   const [selectedLocation, setSelectedLocation] =
     useState<TransactionLocation | null>(null);
-  const [suburbInput, setSuburbInput] = useState("");
-  const [suburbStatus, setSuburbStatus] = useState<SuburbStatus>("idle");
-  const [savedSuburb, setSavedSuburb] = useState("");
-  // Suggestions come from a list of NSW suburbs, loaded only when needed, so
-  // only real suburb names can be saved ("chatswoods" suggests "Chatswood").
-  const [allSuburbs, setAllSuburbs] = useState<string[] | null>(null);
-  const [selectedSuburb, setSelectedSuburb] = useState<string | null>(null);
-  const [suburbListOpen, setSuburbListOpen] = useState(false);
-  const [checkSuburb] = useLazyQuery(CHECK_MEETING_SUBURB, {
-    fetchPolicy: "network-only",
-  });
-  const [saveSuburb] = useMutation(SAVE_MEETING_SUBURB);
+  const [addressInput, setAddressInput] = useState("");
+  const [savedAddress, setSavedAddress] = useState("");
+  const [saveAddress] = useMutation(SAVE_MEETING_ADDRESS);
   // Verify before writing the request (Issue #258, D3, R4). Google sign-ins
   // and members who verified earlier skip this step.
   const [verifiedHere, setVerifiedHere] = useState(false);
@@ -216,17 +190,15 @@ const RequestConfirmationDialog: React.FC<RequestConfirmationDialogProps> = ({
     if (open) {
       setSelectedLocation(null);
       setSelectedExchangePointIndex(0);
-      setSuburbInput("");
-      setSelectedSuburb(null);
-      setSuburbStatus("idle");
-      setSavedSuburb("");
+      setAddressInput("");
+      setSavedAddress("");
       setVerifiedHere(false);
       setEditingDraft(false);
       const steps: MissionStep[] = [];
       if (requestor && !requestor.isVerified) steps.push("verify");
-      // "Where to meet" covers the suburb (if missing) and picking a place.
-      const missingSuburb = !(requestor?.address && requestor?.location);
-      if ((requestor && !requestor.isVerified) || missingSuburb) steps.push("suburb");
+      // "Where to meet" covers an address (if missing) and picking a place.
+      const missingAddress = !(requestor?.address && requestor?.location);
+      if ((requestor && !requestor.isVerified) || missingAddress) steps.push("place");
       steps.push("send");
       // Only show the strip when there is something to unlock.
       setMissionSteps(steps.length > 1 ? steps : []);
@@ -239,46 +211,26 @@ const RequestConfirmationDialog: React.FC<RequestConfirmationDialogProps> = ({
     setDraftEmailContent(defaultEmailContent);
   }, [t, defaultSubject, defaultEmailContent]);
 
-  // The requestor's meeting suburb: just saved here, or already on their profile.
-  const requestorSuburb =
-    savedSuburb ||
+  // The requestor's meeting address: just saved here, or already on their profile.
+  const requestorAddress =
+    savedAddress ||
     (requestor?.address && requestor?.location ? requestor.address : "");
-  const needsSuburb = !requestorSuburb;
-
-  useEffect(() => {
-    if (!open || !needsSuburb || allSuburbs) return;
-    let cancelled = false;
-    import("../data/nswSuburbs").then((module) => {
-      if (!cancelled) setAllSuburbs(module.NSW_SUBURBS);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, needsSuburb, allSuburbs]);
-
-  const suburbSuggestions = allSuburbs ? suggestSuburbs(suburbInput, allSuburbs) : [];
-  // Typed something, list is loaded, and nothing matches: warn under the field.
-  const suburbNoMatch =
-    !!allSuburbs &&
-    !selectedSuburb &&
-    suburbInput.trim().length >= 2 &&
-    suburbSuggestions.length === 0;
-
+  const needsAddress = !requestorAddress;
   const holderAddress = displayHolder?.address || "";
 
   const selectedPlaceIsUsable =
     (selectedLocation === TransactionLocation.HolderLocation && !!holderAddress) ||
-    (selectedLocation === TransactionLocation.RequestorLocation && !!requestorSuburb);
+    (selectedLocation === TransactionLocation.RequestorLocation && !!requestorAddress);
 
   // Step 2 is only done once a meeting place is actually chosen.
   const activeMissionStep: MissionStep = needsVerification
     ? "verify"
-    : needsSuburb || !selectedPlaceIsUsable
-      ? "suburb"
+    : needsAddress || !selectedPlaceIsUsable
+      ? "place"
       : "send";
   const missionStepLabels: Record<MissionStep, string> = {
     verify: t("item.missionStepVerify", "Verify email"),
-    suburb: t("item.missionStepPlace", "Where to meet"),
+    place: t("item.missionStepPlace", "Where to meet"),
     send: t("item.missionStepSend", "Review and send"),
   };
   const missionStrip =
@@ -317,25 +269,10 @@ const RequestConfirmationDialog: React.FC<RequestConfirmationDialogProps> = ({
       </Box>
     ) : null;
 
-  const handleUseSuburb = async () => {
-    // Search and save as "Chatswood NSW" so the map stays in New South Wales.
-    const name = selectedSuburb ? suburbWithState(selectedSuburb) : "";
-    if (!name || suburbStatus === "checking") return;
-    setSuburbStatus("checking");
-    try {
-      const { data } = await checkSuburb({ variables: { address: name } });
-      const place = data?.geocodeAddress;
-      if (!place || !isUsableSuburbLocation(place.latitude, place.longitude)) {
-        setSuburbStatus("notFound");
-        return;
-      }
-      await saveSuburb({ variables: { address: name } });
-      setSavedSuburb(name);
-      setSuburbStatus("saved");
-    } catch (err) {
-      console.error("Error saving meeting suburb:", err);
-      setSuburbStatus("error");
-    }
+  const handleUseAddress = async (resolvedAddress: ResolvedAddressLocation) => {
+    await saveAddress({ variables: { address: resolvedAddress.address } });
+    setSavedAddress(resolvedAddress.address);
+    setSelectedLocation(TransactionLocation.RequestorLocation);
   };
 
   const handleConfirmRequest = () => {
@@ -442,13 +379,13 @@ const RequestConfirmationDialog: React.FC<RequestConfirmationDialogProps> = ({
                   </Box>
                 )}
 
-                {suburbStatus === "saved" && (
+                {savedAddress && (
                   <Box sx={{ mb: 2, display: "flex", alignItems: "center", gap: 1 }}>
                     <CheckCircleIcon color="success" fontSize="small" />
                     <Typography variant="body2">
-                      {savedSuburb}{" "}
+                      {savedAddress}{" "}
                       <Typography component="span" variant="body2" color="text.secondary">
-                        {t("item.meetSuburbSaved", "Saved. Now choose where to meet below.")}
+                        {t("item.meetAddressSaved", "Saved and selected as your handover address.")}
                       </Typography>
                     </Typography>
                   </Box>
@@ -457,110 +394,63 @@ const RequestConfirmationDialog: React.FC<RequestConfirmationDialogProps> = ({
                 {/* Location Selection */}
                 <Box sx={{ mb: 3 }}>
                   <FormControl component="fieldset" fullWidth>
-                    <FormLabel
-                      component="legend"
-                      sx={{ mb: 2, fontWeight: "bold" }}
-                    >
+                    <FormLabel component="legend" sx={{ mb: 2, fontWeight: "bold" }}>
                       <LocationOnIcon sx={{ mr: 1, verticalAlign: "middle" }} />
-                      {needsSuburb
+                      {needsAddress
                         ? t("item.addExchangeLocation", "Add exchange location")
                         : t("item.selectExchangeLocation", "Select Exchange Location")}
                     </FormLabel>
-                    {/* Add a meeting suburb without leaving the request (Issue #258, R2) */}
-                    {needsSuburb && (
+
+                    {needsAddress && (
                       <Box sx={{ mb: 2 }}>
-                        <Box sx={{ display: "flex", gap: 1, alignItems: "flex-start" }}>
-                          <Autocomplete
-                            fullWidth
-                            size="small"
-                            autoHighlight
-                            options={suburbSuggestions}
-                            open={suburbListOpen && suburbSuggestions.length > 0}
-                            onOpen={() => setSuburbListOpen(true)}
-                            onClose={() => setSuburbListOpen(false)}
-                            filterOptions={(options) => options}
-                            value={selectedSuburb}
-                            onChange={(_event, value) => {
-                              setSelectedSuburb(value);
-                              if (suburbStatus !== "checking") setSuburbStatus("idle");
-                            }}
-                            inputValue={suburbInput}
-                            onInputChange={(_event, value, reason) => {
-                              setSuburbInput(value);
-                              if (reason === "input") {
-                                setSelectedSuburb(null);
-                                if (suburbStatus !== "checking") setSuburbStatus("idle");
-                              }
-                            }}
-                            noOptionsText={t(
-                              "item.meetSuburbNoMatch",
-                              "No matching suburb. Check the spelling.",
-                            )}
-                            loading={!allSuburbs}
-                            disabled={suburbStatus === "checking"}
-                            renderInput={(params) => (
-                              <TextField
-                                {...params}
-                                label={t("item.meetSuburbLabel", "Where can you meet?")}
-                                placeholder={t("item.meetSuburbPlaceholder", "Suburb, e.g. Chatswood")}
-                                InputLabelProps={{ ...params.InputLabelProps, shrink: true }}
-                                error={suburbStatus === "notFound" || suburbStatus === "error"}
-                                FormHelperTextProps={
-                                  suburbNoMatch && suburbStatus === "idle"
-                                    ? {
-                                      sx: {
-                                        color: "warning.dark",
-                                        display: "flex",
-                                        alignItems: "center",
-                                        gap: 0.5,
-                                        fontWeight: 500,
-                                      },
-                                    }
-                                    : undefined
-                                }
-                                helperText={
-                                  suburbNoMatch && suburbStatus === "idle" ? (
-                                    <>
-                                      <WarningAmberIcon sx={{ fontSize: 16 }} />
-                                      {t(
-                                        "item.meetSuburbNoMatch",
-                                        "No matching suburb. Check the spelling.",
-                                      )}
-                                    </>
-                                  ) : suburbStatus === "notFound"
-                                    ? t("item.meetSuburbNotFound", "We couldn't find that suburb. Try another nearby one.")
-                                    : suburbStatus === "error"
-                                      ? t("item.meetSuburbError", "We couldn't save it. Check your connection and try again.")
-                                      : suburbInput.trim() && !selectedSuburb
-                                        ? t("item.meetSuburbChoose", "Choose a suburb from the list.")
-                                        : t("item.meetSuburbHelper", "Shared with the book's owner and holder.")
-                                }
-                              />
-                            )}
-                          />
-                          <Button
-                            variant={selectedSuburb ? "contained" : "outlined"}
-                            onClick={handleUseSuburb}
-                            disabled={!selectedSuburb || suburbStatus === "checking"}
-                            sx={{ flexShrink: 0, height: 40 }}
-                          >
-                            {suburbStatus === "checking" ? (
-                              <CircularProgress size={18} />
-                            ) : (
-                              t("item.meetSuburbUse", "Use this")
-                            )}
-                          </Button>
-                        </Box>
+                        <AddressLocationField
+                          value={addressInput}
+                          onChange={setAddressInput}
+                          label={t("item.meetAddressLabel", "Handover address")}
+                          placeholder={t(
+                            "item.meetAddressPlaceholder",
+                            "Street address or meeting place",
+                          )}
+                          helperText={t(
+                            "item.meetAddressHelper",
+                            "Enter the address, then confirm its position on the map.",
+                          )}
+                          notFoundMessage={t(
+                            "item.meetAddressNotFound",
+                            "We couldn't find that address. Check it and try again.",
+                          )}
+                          geocodeErrorMessage={t(
+                            "item.meetAddressError",
+                            "We couldn't process the address. Check your connection and try again.",
+                          )}
+                          resolveButtonLabel={t("item.meetAddressFind", "Find on map")}
+                          resolvedTitle={t(
+                            "item.meetAddressConfirmTitle",
+                            "Confirm the location",
+                          )}
+                          confirmationHelp={t(
+                            "item.meetAddressConfirmHelp",
+                            "If the marker is correct, use this address. Otherwise, edit the address above and find it again.",
+                          )}
+                          confirmButtonLabel={t(
+                            "item.meetAddressUse",
+                            "Confirm and use this address",
+                          )}
+                          confirmErrorMessage={t(
+                            "item.meetAddressError",
+                            "We couldn't save the address. Check your connection and try again.",
+                          )}
+                          onConfirm={handleUseAddress}
+                        />
                       </Box>
                     )}
 
                     <RadioGroup
                       value={selectedLocation ?? ""}
-                      onChange={(e) =>
-                        setSelectedLocation(e.target.value as TransactionLocation)
+                      onChange={(event) =>
+                        setSelectedLocation(event.target.value as TransactionLocation)
                       }
                     >
-                      {/* Holder Address Option */}
                       <FormControlLabel
                         value={TransactionLocation.HolderLocation}
                         control={<Radio />}
@@ -572,8 +462,7 @@ const RequestConfirmationDialog: React.FC<RequestConfirmationDialogProps> = ({
                                 {t("item.holderAddress", "Holder's Address")}
                               </Typography>
                               <Typography variant="caption" color="text.secondary">
-                                {displayHolder?.address ||
-                                  t("user.addressNotSet", "Address not set")}
+                                {displayHolder?.address || t("user.addressNotSet", "Address not set")}
                               </Typography>
                             </Box>
                           </Box>
@@ -581,7 +470,6 @@ const RequestConfirmationDialog: React.FC<RequestConfirmationDialogProps> = ({
                         disabled={!displayHolder?.address}
                       />
 
-                      {/* Requestor Address Option */}
                       <FormControlLabel
                         value={TransactionLocation.RequestorLocation}
                         control={<Radio />}
@@ -593,63 +481,17 @@ const RequestConfirmationDialog: React.FC<RequestConfirmationDialogProps> = ({
                                 {t("item.requestorAddress", "Your Address")}
                               </Typography>
                               <Typography variant="caption" color="text.secondary">
-                                {requestorSuburb ||
-                                  t("user.addressNotSet", "Address not set")}
+                                {requestorAddress || t("user.addressNotSet", "Address not set")}
                               </Typography>
                             </Box>
                           </Box>
                         }
-                        disabled={!requestorSuburb}
+                        disabled={!requestorAddress}
                       />
-
-                      {/* Holder Exchange Point Option */}
-                      {/* {holderExchangePointIds.length > 0 && (
-                    <FormControlLabel
-                      value={TransactionLocation.HolderPublicExchangePoint}
-                      control={<Radio />}
-                      label={
-                        <Box
-                          sx={{ display: "flex", alignItems: "center", gap: 1 }}
-                        >
-                          <ExchangePointIcon fontSize="small" />
-                          <Typography variant="body2">
-                            {t(
-                              "item.holderExchangePoint",
-                              "Holder's Exchange Point"
-                            )}
-                          </Typography>
-                        </Box>
-                      }
-                    />
-                  )} */}
-
-                      {/* Requestor Exchange Point Option */}
-                      {/* {requestorExchangePointIds.length > 0 && (
-                    <FormControlLabel
-                      value={TransactionLocation.RequestorPublicExchangePoint}
-                      control={<Radio />}
-                      label={
-                        <Box
-                          sx={{ display: "flex", alignItems: "center", gap: 1 }}
-                        >
-                          <ExchangePointIcon fontSize="small" />
-                          <Typography variant="body2">
-                            {t(
-                              "item.requestorExchangePoint",
-                              "Your Exchange Point"
-                            )}
-                          </Typography>
-                        </Box>
-                      }
-                    />
-                  )} */}
                     </RadioGroup>
 
-                    {/* Exchange Point Selection Dropdown */}
-                    {(selectedLocation ===
-                      TransactionLocation.HolderPublicExchangePoint ||
-                      selectedLocation ===
-                      TransactionLocation.RequestorPublicExchangePoint) && (
+                    {(selectedLocation === TransactionLocation.HolderPublicExchangePoint ||
+                      selectedLocation === TransactionLocation.RequestorPublicExchangePoint) && (
                         <Box sx={{ mt: 2, pl: 4 }}>
                           <FormControl fullWidth disabled={exchangePointsLoading}>
                             <InputLabel id="exchange-point-select-label">
@@ -658,43 +500,28 @@ const RequestConfirmationDialog: React.FC<RequestConfirmationDialogProps> = ({
                             <Select
                               labelId="exchange-point-select-label"
                               value={selectedExchangePointIndex}
-                              label={t(
-                                "item.selectExchangePoint",
-                                "Select Exchange Point",
-                              )}
-                              onChange={(e) =>
-                                setSelectedExchangePointIndex(
-                                  e.target.value as number,
-                                )
-                              }
+                              label={t("item.selectExchangePoint", "Select Exchange Point")}
+                              onChange={(event) => setSelectedExchangePointIndex(event.target.value as number)}
                             >
                               {exchangePointsLoading ? (
                                 <MenuItem value="">
                                   <CircularProgress size={20} />
                                 </MenuItem>
                               ) : (
-                                exchangePointOptions.map(
-                                  (ep: User, index: number) => (
-                                    <MenuItem key={ep.id} value={index}>
-                                      <Box>
-                                        <Typography
-                                          variant="body2"
-                                          sx={{ fontWeight: "medium" }}
-                                        >
-                                          {ep.nickname}
+                                exchangePointOptions.map((exchangePoint: User, index: number) => (
+                                  <MenuItem key={exchangePoint.id} value={index}>
+                                    <Box>
+                                      <Typography variant="body2" sx={{ fontWeight: "medium" }}>
+                                        {exchangePoint.nickname}
+                                      </Typography>
+                                      {exchangePoint.address && (
+                                        <Typography variant="caption" color="text.secondary">
+                                          {exchangePoint.address}
                                         </Typography>
-                                        {ep.address && (
-                                          <Typography
-                                            variant="caption"
-                                            color="text.secondary"
-                                          >
-                                            {ep.address}
-                                          </Typography>
-                                        )}
-                                      </Box>
-                                    </MenuItem>
-                                  ),
-                                )
+                                      )}
+                                    </Box>
+                                  </MenuItem>
+                                ))
                               )}
                             </Select>
                           </FormControl>

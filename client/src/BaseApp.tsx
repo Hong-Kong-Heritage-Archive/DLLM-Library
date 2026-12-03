@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { auth } from "./firebase";
-import { Dialog, DialogContent, Button, Box } from "@mui/material";
+import { Button, Box, Dialog, DialogContent } from "@mui/material";
 import { User as fireUser } from "firebase/auth";
 import { loadErrorMessages, loadDevMessages } from "@apollo/client/dev";
 import { ApolloProvider } from "@apollo/client";
@@ -8,7 +8,15 @@ import { useTranslation } from "react-i18next";
 import client from "./apollo";
 import App from "./App";
 import { AuthDialog, ResetPasswordDialog } from "./components/Auth";
-import EmailVerificationCard, { EmailVerificationCardMode } from "./components/EmailVerificationCard";
+import EmailVerificationCard, {
+  EmailVerificationCardMode,
+} from "./components/EmailVerificationCard";
+
+const EMAIL_VERIFICATION_EVENT = "bookguide:email-verification-required";
+
+interface EmailVerificationEventDetail {
+  mode?: EmailVerificationCardMode;
+}
 
 // Adds messages only in a dev environment
 loadDevMessages();
@@ -24,19 +32,20 @@ const BaseApp: React.FC = () => {
   const [emailVerificationMode, setEmailVerificationMode] = useState<EmailVerificationCardMode>("blocking");
 
   useEffect(() => {
-    // Server refusals send no detail, so they open in "blocking" mode.
-    const handleOpen = (event: Event) => {
-      const requested = (event as CustomEvent).detail?.mode;
-      setEmailVerificationMode(requested === "optional" ? "optional" : "blocking");
+    const handleOpen = (
+      event: CustomEvent<EmailVerificationEventDetail>,
+    ) => {
+      setEmailVerificationMode(event.detail?.mode === "optional" ? "optional" : "blocking");
       setEmailVerificationOpen(true);
     };
+
     window.addEventListener(
-      "bookguide:email-verification-required",
+      EMAIL_VERIFICATION_EVENT,
       handleOpen as EventListener,
     );
     return () =>
       window.removeEventListener(
-        "bookguide:email-verification-required",
+        EMAIL_VERIFICATION_EVENT,
         handleOpen as EventListener,
       );
   }, []);
@@ -104,8 +113,12 @@ const BaseApp: React.FC = () => {
         </>
       )}
 
-      {/* Must stay mounted near the app root — Home / request flow open it via event. */}
-      <Dialog open={emailVerificationOpen} onClose={() => setEmailVerificationOpen(false)} maxWidth="xs" fullWidth>
+      <Dialog
+        open={emailVerificationOpen}
+        onClose={() => setEmailVerificationOpen(false)}
+        maxWidth="xs"
+        fullWidth
+      >
         <DialogContent sx={{ p: 3 }}>
           {emailVerificationOpen && (
             <EmailVerificationCard

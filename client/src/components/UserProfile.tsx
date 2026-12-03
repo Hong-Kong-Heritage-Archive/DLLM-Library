@@ -1,6 +1,5 @@
-import React, { useState, useRef, useEffect } from "react";
-import ReactDOM from "react-dom";
-import { gql, useLazyQuery, useMutation, useQuery } from "@apollo/client";
+import React, { useState, useEffect } from "react";
+import { useMutation, useQuery } from "@apollo/client";
 import { useTranslation } from "react-i18next";
 import {
   DEFAULT_CONTENT_RATING,
@@ -20,24 +19,16 @@ import {
   Typography,
   FormControl,
   FormLabel,
-  FormGroup,
   FormControlLabel,
   Checkbox,
   IconButton,
   List,
   ListItem,
-  ListItemText,
   ListItemSecondaryAction,
   Divider,
   Select,
   MenuItem,
   InputLabel,
-  Card,
-  CardContent,
-  Grid,
-  Switch,
-  Chip,
-  SvgIcon,
   Snackbar,
   Tooltip,
 } from "@mui/material";
@@ -50,30 +41,18 @@ import {
   ContactMethod,
 } from "../generated/graphql";
 import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
-import {
-  LocationOn as LocationIcon,
-  Add as AddIcon,
-  Delete as DeleteIcon,
-  Edit as EditIcon,
-  Phone as PhoneIcon,
-  Email as EmailIcon,
-  Chat as ChatIcon,
-  Public as PublicIcon,
-  Lock as PrivateIcon,
-} from "@mui/icons-material";
+import { LocationOn as LocationIcon } from "@mui/icons-material";
 import {
   UPDATE_USER_MUTATION,
   CREATE_USER_MUTATION,
   GET_EXCHANGE_POINTS,
 } from "../hook/user";
 import ContactMethods from "./ContactMethods";
+import AddressLocationField, {
+  type AddressLocationValidationState,
+} from "./AddressLocationField";
 import L from "leaflet";
 
-// Import icons for social platforms from Material UI
-import {
-  Wifi as SignalIcon,
-  Telegram as TelegramIcon,
-} from "@mui/icons-material";
 // Create a custom icon using Leaflet's default marker
 const customIcon = new L.Icon({
   iconUrl: "https://cdn-icons-png.flaticon.com/512/535/535239.png",
@@ -82,16 +61,6 @@ const customIcon = new L.Icon({
   popupAnchor: [1, -34],
   shadowSize: [41, 23],
 });
-
-export const GET_GEO_DETAILS = gql`
-  query GeocodeAddress($address: String!) {
-    geocodeAddress(address: $address) {
-      latitude
-      longitude
-      geohash
-    }
-  }
-`;
 
 interface ExchangePoint {
   id: string;
@@ -142,7 +111,7 @@ const UserProfile: React.FC<UserProfileProps> = ({
   const [selectedExchangePoints, setSelectedExchangePoints] = useState<
     string[]
   >(initialExchangePoints || []);
-  const [contactMethods, setContactMethods] = useState<any[]>(
+  const [contactMethods, setContactMethods] = useState<ContactMethodForm[]>(
     initialContactMethods?.map((cm) => ({
       type: cm.type,
       value: cm.value,
@@ -155,34 +124,16 @@ const UserProfile: React.FC<UserProfileProps> = ({
   const [mapDialogOpen, setMapDialogOpen] = useState(false);
   const [selectedPointForMap, setSelectedPointForMap] =
     useState<ExchangePoint | null>(null);
-  const [contactMethodDialogOpen, setContactMethodDialogOpen] = useState(false);
-  const [editingContactMethodIndex, setEditingContactMethodIndex] = useState<
-    number | null
-  >(null);
-  const [newContactMethod, setNewContactMethod] = useState<ContactMethodForm>({
-    type: ContactMethodType.Email,
-    value: "",
-    isPublic: false,
-  });
-
-  // Add validation states
-  const [contactMethodError, setContactMethodError] = useState<string | null>(
-    null,
-  );
-
-  const [resolvedLocation, setResolvedLocation] = useState<{
-    latitude: number;
-    longitude: number;
-    formattedAddress: string;
-  } | null>(null);
-
+  const [addressValidation, setAddressValidation] =
+    useState<AddressLocationValidationState>({
+      isDirty: false,
+      isResolving: false,
+      isResolved: false,
+      hasError: false,
+    });
   const [showSuccessSnackbar, setShowSuccessSnackbar] = useState(false);
   const [showErrorSnackbar, setShowErrorSnackbar] = useState(false);
   const [snackbarErrorMsg, setSnackbarErrorMsg] = useState<string | null>(null);
-  const [locationError, setLocationError] = useState<string | null>(null);
-  const [isGeocodingAddress, setIsGeocodingAddress] = useState(false);
-  // NEW: track whether current address differs from initial
-  const [isAddressDirty, setIsAddressDirty] = useState(false);
 
   // Query for exchange points
   const { data: exchangePointsData, loading: exchangePointsLoading } = useQuery(
@@ -196,7 +147,7 @@ const UserProfile: React.FC<UserProfileProps> = ({
   // Update mutation
   const [
     updateUser,
-    { data: updateData, loading: updateLoading, error: updateError },
+    { loading: updateLoading, error: updateError },
   ] = useMutation<UpdateUserMutation, UpdateUserMutationVariables>(
     UPDATE_USER_MUTATION,
     {
@@ -216,7 +167,7 @@ const UserProfile: React.FC<UserProfileProps> = ({
   // Create mutation
   const [
     createUser,
-    { data: createData, loading: createLoading, error: createError },
+    { loading: createLoading, error: createError },
   ] = useMutation<CreateUserMutation, CreateUserMutationVariables>(
     CREATE_USER_MUTATION,
     {
@@ -233,7 +184,6 @@ const UserProfile: React.FC<UserProfileProps> = ({
     },
   );
 
-  const data = isCreateUser ? createData : updateData;
   const loading = isCreateUser ? createLoading : updateLoading;
   const mutationError = isCreateUser ? createError : updateError;
 
@@ -253,8 +203,15 @@ const UserProfile: React.FC<UserProfileProps> = ({
         isPublic: cm.isPublic,
       })) || [],
     );
-    setResolvedLocation(null);
-    setLocationError(null);
+    setVisibleContentRating(
+      initialVisibleContentRating ?? DEFAULT_CONTENT_RATING,
+    );
+    setAddressValidation({
+      isDirty: false,
+      isResolving: false,
+      isResolved: false,
+      hasError: false,
+    });
   };
 
   const handleCloseSuccessSnackbar = () => {
@@ -276,66 +233,6 @@ const UserProfile: React.FC<UserProfileProps> = ({
     setNickname(initialNickname || "");
   }, [initialAddress, initialNickname]);
 
-  const [geocodeAddress, { loading: geocodeLoading }] = useLazyQuery(
-    GET_GEO_DETAILS,
-    {
-      onCompleted: (data) => {
-        if (data && data.geocodeAddress) {
-          setResolvedLocation({
-            latitude: data.geocodeAddress.latitude,
-            longitude: data.geocodeAddress.longitude,
-            formattedAddress: address ? address.trim() : "",
-          });
-        } else {
-          setLocationError(
-            t(
-              "userProfile.locationNotFound",
-              "Could not find location for the address.",
-            ),
-          );
-          setResolvedLocation(null);
-        }
-        setIsGeocodingAddress(false);
-      },
-      onError: (error) => {
-        console.error("Geocoding error:", error);
-        setLocationError(
-          t("userProfile.geocodeError", "Failed to resolve address location"),
-        );
-        setResolvedLocation(null);
-        setIsGeocodingAddress(false);
-      },
-    },
-  );
-
-  const handleAddressChange = (newAddress: string) => {
-    setAddress(newAddress);
-    setLocationError(null);
-
-    const initial = (initialAddress || "").trim();
-    const current = newAddress.trim();
-    setIsAddressDirty(current !== initial);
-
-    // Clear previous resolution when user edits
-    setResolvedLocation(null);
-  };
-
-  // NEW: explicit resolver triggered on blur or Enter
-  const resolveAddress = () => {
-    if (!address.trim()) {
-      setResolvedLocation(null);
-      setLocationError(null);
-      return;
-    }
-    // Only resolve if changed from initial address
-    if (!isAddressDirty) {
-      // unchanged: allow submit without geocode
-      return;
-    }
-    setIsGeocodingAddress(true);
-    geocodeAddress({ variables: { address: address.trim() } });
-  };
-
   const handleExchangePointToggle = (pointId: string) => {
     setSelectedExchangePoints((prev) => {
       if (prev.includes(pointId)) {
@@ -351,278 +248,8 @@ const UserProfile: React.FC<UserProfileProps> = ({
     setMapDialogOpen(true);
   };
 
-  const handleContactMethodsChange = (methods: any[]) => {
+  const handleContactMethodsChange = (methods: ContactMethodForm[]) => {
     setContactMethods(methods);
-  };
-
-  // Validation functions
-  const validateEmail = (email: string): boolean => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
-  };
-
-  const validateHttpsUrl = (url: string): boolean => {
-    try {
-      const urlObj = new URL(url);
-      return urlObj.protocol === "https:";
-    } catch {
-      return false;
-    }
-  };
-
-  const validateContactMethod = (
-    type: ContactMethodType,
-    value: string,
-  ): { isValid: boolean; error?: string } => {
-    const trimmedValue = value.trim();
-
-    if (!trimmedValue) {
-      return {
-        isValid: false,
-        error: t("userProfile.validation.required", "This field is required"),
-      };
-    }
-
-    switch (type) {
-      case ContactMethodType.Email:
-        if (!validateEmail(trimmedValue)) {
-          return {
-            isValid: false,
-            error: t(
-              "userProfile.validation.invalidEmail",
-              "Please enter a valid email address",
-            ),
-          };
-        }
-        break;
-
-      case ContactMethodType.Whatsapp:
-        if (!validateHttpsUrl(trimmedValue)) {
-          return {
-            isValid: false,
-            error: t(
-              "userProfile.validation.invalidWhatsappUrl",
-              "Please enter a valid WhatsApp HTTPS link (e.g., https://wa.me/1234567890)",
-            ),
-          };
-        }
-        // Additional check for WhatsApp format
-        if (
-          !trimmedValue.includes("wa.me") &&
-          !trimmedValue.includes("whatsapp.com")
-        ) {
-          return {
-            isValid: false,
-            error: t(
-              "userProfile.validation.whatsappFormat",
-              "Please use a WhatsApp link format (wa.me or whatsapp.com)",
-            ),
-          };
-        }
-        break;
-
-      case ContactMethodType.Signal:
-        if (!validateHttpsUrl(trimmedValue)) {
-          return {
-            isValid: false,
-            error: t(
-              "userProfile.validation.invalidSignalUrl",
-              "Please enter a valid Signal HTTPS link (e.g., https://signal.me/#p/+1234567890)",
-            ),
-          };
-        }
-        // Additional check for Signal format
-        if (
-          !trimmedValue.includes("signal.me") &&
-          !trimmedValue.includes("signal.org")
-        ) {
-          return {
-            isValid: false,
-            error: t(
-              "userProfile.validation.signalFormat",
-              "Please use a Signal link format (signal.me or signal.org)",
-            ),
-          };
-        }
-        break;
-
-      case ContactMethodType.Telegram:
-        if (!validateHttpsUrl(trimmedValue)) {
-          return {
-            isValid: false,
-            error: t(
-              "userProfile.validation.invalidTelegramUrl",
-              "Please enter a valid Telegram HTTPS link (e.g., https://t.me/username)",
-            ),
-          };
-        }
-        // Additional check for Telegram format
-        if (
-          !trimmedValue.includes("t.me") &&
-          !trimmedValue.includes("telegram.me")
-        ) {
-          return {
-            isValid: false,
-            error: t(
-              "userProfile.validation.telegramFormat",
-              "Please use a Telegram link format (t.me or telegram.me)",
-            ),
-          };
-        }
-        break;
-
-      default:
-        break;
-    }
-
-    return { isValid: true };
-  };
-
-  const getContactMethodPlaceholder = (type: ContactMethodType): string => {
-    switch (type) {
-      case ContactMethodType.Email:
-        return t("userProfile.emailPlaceholder", "e.g., user@example.com");
-      case ContactMethodType.Whatsapp:
-        return t(
-          "userProfile.whatsappPlaceholder",
-          "e.g., https://wa.me/1234567890",
-        );
-      case ContactMethodType.Signal:
-        return t(
-          "userProfile.signalPlaceholder",
-          "e.g., https://signal.me/#p/+1234567890",
-        );
-      case ContactMethodType.Telegram:
-        return t(
-          "userProfile.telegramPlaceholder",
-          "e.g., https://t.me/username",
-        );
-      default:
-        return t("userProfile.socialPlaceholder", "Enter contact information");
-    }
-  };
-
-  const getContactMethodHelper = (type: ContactMethodType): string => {
-    switch (type) {
-      case ContactMethodType.Email:
-        return t("userProfile.emailHelper", "Enter a valid email address");
-      case ContactMethodType.Whatsapp:
-        return t(
-          "userProfile.whatsappHelper",
-          "Enter your WhatsApp link (https://wa.me/your-number)",
-        );
-      case ContactMethodType.Signal:
-        return t(
-          "userProfile.signalHelper",
-          "Enter your Signal link (https://signal.me/#p/your-number)",
-        );
-      case ContactMethodType.Telegram:
-        return t(
-          "userProfile.telegramHelper",
-          "Enter your Telegram link (https://t.me/username)",
-        );
-      default:
-        return t("userProfile.socialHelper", "Enter your contact information");
-    }
-  };
-
-  const handleContactMethodValueChange = (value: string) => {
-    setNewContactMethod((prev) => ({
-      ...prev,
-      value: value,
-    }));
-
-    // Clear error when user starts typing
-    if (contactMethodError) {
-      setContactMethodError(null);
-    }
-  };
-
-  const handleContactMethodTypeChange = (type: ContactMethodType) => {
-    setNewContactMethod((prev) => ({
-      ...prev,
-      type: type,
-      value: "", // Clear value when type changes
-    }));
-
-    // Clear error when type changes
-    if (contactMethodError) {
-      setContactMethodError(null);
-    }
-  };
-
-  const handleSaveContactMethod = () => {
-    const validation = validateContactMethod(
-      newContactMethod.type,
-      newContactMethod.value,
-    );
-
-    if (!validation.isValid) {
-      setContactMethodError(validation.error || "Invalid input");
-      return;
-    }
-
-    // Check for duplicates
-    const isDuplicate = contactMethods.some(
-      (cm, index) =>
-        index !== editingContactMethodIndex &&
-        cm.type === newContactMethod.type &&
-        cm.value.trim().toLowerCase() ===
-          newContactMethod.value.trim().toLowerCase(),
-    );
-
-    if (isDuplicate) {
-      setContactMethodError(
-        t(
-          "userProfile.validation.duplicate",
-          "This contact method already exists",
-        ),
-      );
-      return;
-    }
-
-    if (editingContactMethodIndex !== null) {
-      // Editing existing contact method
-      setContactMethods((prev) =>
-        prev.map((cm, index) =>
-          index === editingContactMethodIndex
-            ? {
-                ...newContactMethod,
-                value: newContactMethod.value.trim(),
-              }
-            : cm,
-        ),
-      );
-    } else {
-      // Adding new contact method
-      setContactMethods((prev) => [
-        ...prev,
-        {
-          ...newContactMethod,
-          value: newContactMethod.value.trim(),
-        },
-      ]);
-    }
-
-    setContactMethodDialogOpen(false);
-    setEditingContactMethodIndex(null);
-    setContactMethodError(null);
-  };
-
-  const handleCloseContactMethodDialog = () => {
-    setContactMethodDialogOpen(false);
-    setEditingContactMethodIndex(null);
-    setContactMethodError(null);
-  };
-
-  // Check if save button should be enabled
-  const isSaveDisabled = () => {
-    if (!newContactMethod.value.trim()) return true;
-    const validation = validateContactMethod(
-      newContactMethod.type,
-      newContactMethod.value,
-    );
-    return !validation.isValid;
   };
 
   // UPDATE submit disabled logic
@@ -630,32 +257,30 @@ const UserProfile: React.FC<UserProfileProps> = ({
     loading ||
     nickname.trim() === "" ||
     address.trim() === "" ||
-    isGeocodingAddress ||
+    addressValidation.isResolving ||
     // If address changed, require successful geocode
-    (isAddressDirty && !resolvedLocation) ||
+    (addressValidation.isDirty && !addressValidation.isResolved) ||
     // If backend failed to resolve
-    locationError !== null;
+    addressValidation.hasError;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    const finalAddress = resolvedLocation?.formattedAddress || address;
-
     const variables = {
       email: email || "",
-      address: finalAddress,
+      address: address.trim(),
       nickname: nickname,
       visibleContentRating,
       ...(isCreateUser
         ? {}
         : {
-            exchangePoints: selectedExchangePoints,
-            contactMethods: contactMethods.map((cm) => ({
-              type: cm.type,
-              value: cm.value.trim(),
-              isPublic: cm.isPublic,
-            })),
-          }),
+          exchangePoints: selectedExchangePoints,
+          contactMethods: contactMethods.map((cm) => ({
+            type: cm.type,
+            value: cm.value.trim(),
+            isPublic: cm.isPublic,
+          })),
+        }),
     };
 
     if (isCreateUser) {
@@ -685,132 +310,35 @@ const UserProfile: React.FC<UserProfileProps> = ({
               required
             />
 
-            <TextField
-              label={t("user.exchangeAddress", "Exchange address")}
-              type="text"
-              fullWidth
-              margin="normal"
-              value={address}
-              onChange={(e) => handleAddressChange(e.target.value)}
-              onBlur={resolveAddress}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  resolveAddress();
-                }
-              }}
-              placeholder={t(
-                "userProfile.exchangeAddressPlaceholder",
-                "e.g. Eastwood, Ashfield, Hurstville",
-              )}
-              disabled={isGeocodingAddress}
-              required
-              error={Boolean(locationError)}
-              InputProps={{
-                endAdornment: (
-                  <>
-                    {isGeocodingAddress && (
-                      <CircularProgress size={18} sx={{ mr: 1 }} />
-                    )}
-                    {locationError && (
-                      <Tooltip
-                        title={t(
-                          "userProfile.geocodeErrorTooltip",
-                          "Failed to resolve address",
-                        )}
-                      >
-                        <SignalIcon color="error" fontSize="small" />
-                      </Tooltip>
-                    )}
-                    {resolvedLocation &&
-                      !locationError &&
-                      !isGeocodingAddress && (
-                        <Tooltip
-                          title={t(
-                            "userProfile.geocodeResolvedTooltip",
-                            "Address resolved",
-                          )}
-                        >
-                          <SignalIcon color="success" fontSize="small" />
-                        </Tooltip>
-                      )}
-                  </>
-                ),
-              }}
-            />
-
-            {!isCreateUser && (
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                sx={{ mt: 0.5 }}
-              >
-                {t(
-                  "userProfile.exchangeAddressHelper",
-                  "Enter your preferred location, for example Eastwood, Ashfield, Hurstville. This helps you and the other member agree on a convenient spot to meet.",
+            <Box sx={{ mt: 1 }}>
+              <AddressLocationField
+                value={address}
+                onChange={setAddress}
+                initialValue={initialAddress || ""}
+                label={t("user.exchangeAddress", "Exchange address")}
+                placeholder={t(
+                  "userProfile.exchangeAddressPlaceholder",
+                  "e.g. Eastwood, Ashfield, Hurstville",
                 )}
-              </Typography>
-            )}
-
-            {isGeocodingAddress && (
-              <Box sx={{ display: "flex", alignItems: "center", mt: 1 }}>
-                <CircularProgress size={16} sx={{ mr: 1 }} />
-                <Typography variant="body2" color="text.secondary">
-                  {t("userProfile.resolvingAddress")}
-                </Typography>
-              </Box>
-            )}
-
-            {locationError && (
-              <Alert severity="warning" sx={{ mt: 1 }}>
-                {locationError}
-              </Alert>
-            )}
-
-            {resolvedLocation &&
-              typeof resolvedLocation.latitude === "number" &&
-              typeof resolvedLocation.longitude === "number" &&
-              !isNaN(resolvedLocation.latitude) &&
-              !isNaN(resolvedLocation.longitude) && (
-                <Box sx={{ mt: 2 }}>
-                  <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    gutterBottom
-                  >
-                    {t("userProfile.currentAddress")}:{" "}
-                    {resolvedLocation.formattedAddress}
-                  </Typography>
-                  <Box sx={{ height: 300, mt: 2 }}>
-                    <MapContainer
-                      center={[
-                        resolvedLocation.latitude,
-                        resolvedLocation.longitude,
-                      ]}
-                      zoom={13}
-                      style={{ height: "100%", width: "100%" }}
-                    >
-                      <TileLayer
-                        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                        attribution='&copy; <a href="http://osm.org/copyright">OpenStreetMap</a> contributors'
-                      />
-                      <Marker
-                        position={[
-                          resolvedLocation.latitude,
-                          resolvedLocation.longitude,
-                        ]}
-                        icon={customIcon}
-                      >
-                        <Popup>
-                          {t("location.here")} <br /> {t("location.latitude")}:{" "}
-                          {resolvedLocation.latitude}, {t("location.longitude")}
-                          : {resolvedLocation.longitude}
-                        </Popup>
-                      </Marker>
-                    </MapContainer>
-                  </Box>
-                </Box>
-              )}
+                helperText={t(
+                  "userProfile.exchangeAddressHelper",
+                  "Enter your preferred location. This helps you and the other member agree on a convenient spot to meet.",
+                )}
+                notFoundMessage={t(
+                  "userProfile.locationNotFound",
+                  "Could not find location for the address.",
+                )}
+                geocodeErrorMessage={t(
+                  "userProfile.geocodeError",
+                  "Failed to resolve address location",
+                )}
+                required
+                resolveOnBlur
+                resolvedTitle={t("userProfile.currentAddress", "Current address")}
+                mapHeight={300}
+                onValidationChange={setAddressValidation}
+              />
+            </Box>
 
             {/* Contact Methods Section - Only show for update user */}
             {!isCreateUser && (
@@ -1049,124 +577,6 @@ const UserProfile: React.FC<UserProfileProps> = ({
             )}
           </DialogActions>
         </form>
-      </Dialog>
-
-      {/* Contact Method Dialog */}
-      <Dialog
-        open={contactMethodDialogOpen}
-        onClose={handleCloseContactMethodDialog}
-        maxWidth="sm"
-        fullWidth
-      >
-        <DialogTitle>
-          {editingContactMethodIndex !== null
-            ? t("userProfile.editContactMethod", "Edit Contact Method")
-            : t("userProfile.addContactMethod", "Add Contact Method")}
-        </DialogTitle>
-        <DialogContent>
-          <FormControl fullWidth margin="normal">
-            <InputLabel id="contact-method-type-label">
-              {t("userProfile.contactMethodType", "Type")}
-            </InputLabel>
-            <Select
-              labelId="contact-method-type-label"
-              value={newContactMethod.type}
-              label={t("userProfile.contactMethodType", "Type")}
-              onChange={(e) =>
-                handleContactMethodTypeChange(
-                  e.target.value as ContactMethodType,
-                )
-              }
-            >
-              <MenuItem value={ContactMethodType.Email}>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                  <EmailIcon fontSize="small" />
-                  {t("contactMethod.email", "Email")}
-                </Box>
-              </MenuItem>
-              <MenuItem value={ContactMethodType.Whatsapp}>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                  <PhoneIcon fontSize="small" />
-                  {t("contactMethod.whatsapp", "WhatsApp")}
-                </Box>
-              </MenuItem>
-              <MenuItem value={ContactMethodType.Signal}>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                  <SignalIcon fontSize="small" />
-                  {t("contactMethod.signal", "Signal")}
-                </Box>
-              </MenuItem>
-              <MenuItem value={ContactMethodType.Telegram}>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                  <TelegramIcon fontSize="small" />
-                  {t("contactMethod.telegram", "Telegram")}
-                </Box>
-              </MenuItem>
-            </Select>
-          </FormControl>
-
-          <TextField
-            fullWidth
-            margin="normal"
-            label={t("userProfile.contactValue", "Contact Value")}
-            placeholder={getContactMethodPlaceholder(newContactMethod.type)}
-            helperText={
-              contactMethodError ||
-              getContactMethodHelper(newContactMethod.type)
-            }
-            value={newContactMethod.value}
-            onChange={(e) => handleContactMethodValueChange(e.target.value)}
-            error={Boolean(contactMethodError)}
-            required
-          />
-
-          <FormControlLabel
-            control={
-              <Switch
-                checked={newContactMethod.isPublic}
-                onChange={(e) =>
-                  setNewContactMethod((prev) => ({
-                    ...prev,
-                    isPublic: e.target.checked,
-                  }))
-                }
-              />
-            }
-            label={
-              <Box>
-                <Typography variant="body2">
-                  {t("userProfile.makePublic", "Make Public")}
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {newContactMethod.isPublic
-                    ? t(
-                        "userProfile.publicContactHelp",
-                        "This contact method will be visible to all users",
-                      )
-                    : t(
-                        "userProfile.privateContactHelp",
-                        "This contact method will only be shared during transactions",
-                      )}
-                </Typography>
-              </Box>
-            }
-            sx={{ mt: 2, alignItems: "flex-start" }}
-          />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleCloseContactMethodDialog}>
-            {t("common.cancel")}
-          </Button>
-          <Button
-            onClick={handleSaveContactMethod}
-            variant="contained"
-            disabled={isSaveDisabled()}
-          >
-            {editingContactMethodIndex !== null
-              ? t("common.update")
-              : t("common.add")}
-          </Button>
-        </DialogActions>
       </Dialog>
 
       {/* Exchange Point Map Dialog */}
