@@ -1,4 +1,4 @@
-// src/components/SearchBar.tsx
+// src/utils/SearchBar.tsx
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { TextField, Box, CircularProgress, Alert } from "@mui/material";
 import { useTranslation } from "react-i18next";
@@ -9,7 +9,7 @@ import { semanticTokens } from "../styles/semanticTokens";
 import {
   ItemContentRatingMeta,
   shouldHideItemFromSearch,
-} from "../utils/contentRating";
+} from "./contentRating";
 
 interface SearchBarProps {
   loading?: boolean;
@@ -82,15 +82,26 @@ const SearchBar: React.FC<SearchBarProps> = ({
 
       if (filtered.length > 0) {
         const results: Record<string, string[]> = {};
+        // Legacy indexes have no itemMeta — skip rating filter so Category I
+        // accounts are not fail-closed to DEFAULT_CONTENT_RATING (3).
+        const hasItemMeta =
+          !!itemMeta && Object.keys(itemMeta).length > 0;
+        const viewer = user
+          ? {
+              id: user.id,
+              role: user.role,
+              visibleContentRating: user.visibleContentRating,
+            }
+          : null;
+
         for (const result of filtered) {
-          const visibleIds = (itemsMap[result] || []).filter(
-            (itemId) =>
-              !shouldHideItemFromSearch(itemMeta?.[itemId], {
-                id: user?.id,
-                role: user?.role,
-                visibleContentRating: user?.visibleContentRating,
-              }),
-          );
+          const ids = itemsMap[result] || [];
+          const visibleIds = hasItemMeta
+            ? ids.filter(
+                (itemId) =>
+                  !shouldHideItemFromSearch(itemMeta?.[itemId], viewer),
+              )
+            : ids;
           if (visibleIds.length > 0) {
             results[result] = visibleIds;
           }

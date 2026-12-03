@@ -34,15 +34,25 @@ export interface ContentRatingViewer {
 /**
  * Mirror of backend ItemService.shouldCensorItem for client-side SearchBar filtering.
  * Guests use GUEST_VISIBLE_CONTENT_RATING (1), not DEFAULT_CONTENT_RATING.
+ *
+ * Visibility rule: show when item.contentRating <= viewer threshold
+ * (i.e. hide only when item.contentRating > threshold). Equal ratings stay visible,
+ * so a Category I account can see Category I titles such as Goodnight Moon.
  */
 export function shouldHideItemFromSearch(
   meta: ItemContentRatingMeta | undefined,
   viewer: ContentRatingViewer | null | undefined,
 ): boolean {
-  const contentRating = meta?.contentRating ?? DEFAULT_CONTENT_RATING;
-  const contentRatingChecked = meta?.contentRatingChecked ?? false;
-  const shadowBanned = meta?.shadowBanned ?? false;
-  const ownerId = meta?.ownerId;
+  // No per-item meta → do not hide here. SearchBar also skips filtering entirely when
+  // the cached index has no itemMeta map (legacy index without ratings).
+  if (!meta) {
+    return false;
+  }
+
+  const contentRating = Number(meta.contentRating ?? DEFAULT_CONTENT_RATING);
+  const contentRatingChecked = meta.contentRatingChecked ?? false;
+  const shadowBanned = meta.shadowBanned ?? false;
+  const ownerId = meta.ownerId;
 
   if (
     viewer != null &&
@@ -59,9 +69,16 @@ export function shouldHideItemFromSearch(
     return true;
   }
 
+  const rawThreshold = viewer?.visibleContentRating;
+  const parsedThreshold = Number(rawThreshold);
   const threshold =
-    viewer?.visibleContentRating ?? GUEST_VISIBLE_CONTENT_RATING;
+    rawThreshold === null ||
+    rawThreshold === undefined ||
+    Number.isNaN(parsedThreshold)
+      ? GUEST_VISIBLE_CONTENT_RATING
+      : parsedThreshold;
 
+  // Strict greater-than: rating == threshold must remain visible.
   if (contentRating > threshold) {
     return true;
   }
