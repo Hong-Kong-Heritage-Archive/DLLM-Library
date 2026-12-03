@@ -14,6 +14,65 @@
 export const DEFAULT_CONTENT_RATING = 3;
 export const CONTENT_RATING_CENSOR_THRESHOLD = 4;
 
+/** Visible rating used by SearchBar when the viewer is not logged in (Category I only). */
+export const GUEST_VISIBLE_CONTENT_RATING = 1;
+
+/** Compact item fields stored in the client title-search index for hidden rating filters. */
+export interface ItemContentRatingMeta {
+  contentRating: number;
+  contentRatingChecked?: boolean;
+  shadowBanned?: boolean;
+  ownerId?: string;
+}
+
+export interface ContentRatingViewer {
+  id?: string | null;
+  role?: string | null;
+  visibleContentRating?: number | null;
+}
+
+/**
+ * Mirror of backend ItemService.shouldCensorItem for client-side SearchBar filtering.
+ * Guests use GUEST_VISIBLE_CONTENT_RATING (1), not DEFAULT_CONTENT_RATING.
+ */
+export function shouldHideItemFromSearch(
+  meta: ItemContentRatingMeta | undefined,
+  viewer: ContentRatingViewer | null | undefined,
+): boolean {
+  const contentRating = meta?.contentRating ?? DEFAULT_CONTENT_RATING;
+  const contentRatingChecked = meta?.contentRatingChecked ?? false;
+  const shadowBanned = meta?.shadowBanned ?? false;
+  const ownerId = meta?.ownerId;
+
+  if (
+    viewer != null &&
+    (viewer.role === "ADMIN" ||
+      (viewer.id != null && ownerId != null && ownerId === viewer.id))
+  ) {
+    return false;
+  }
+
+  if (
+    contentRating >= CONTENT_RATING_CENSOR_THRESHOLD &&
+    !contentRatingChecked
+  ) {
+    return true;
+  }
+
+  const threshold =
+    viewer?.visibleContentRating ?? GUEST_VISIBLE_CONTENT_RATING;
+
+  if (contentRating > threshold) {
+    return true;
+  }
+
+  if (shadowBanned) {
+    return true;
+  }
+
+  return false;
+}
+
 export interface ContentRatingOption {
   value: number;
   labelKey: string;
