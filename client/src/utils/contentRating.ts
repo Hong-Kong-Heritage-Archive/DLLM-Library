@@ -20,9 +20,15 @@ export const CONTENT_RATING_CENSOR_THRESHOLD = 4;
  */
 export const GUEST_VISIBLE_CONTENT_RATING = DEFAULT_CONTENT_RATING;
 
-/** Compact item fields stored in the client title-search index for hidden rating filters. */
+/**
+ * Compact item fields from the public title-search index.
+ * Prefer `isHidden` (server-precomputed). Legacy indexes may still ship
+ * `contentRatingChecked` / `shadowBanned`; those are only used as fallback.
+ */
 export interface ItemContentRatingMeta {
   contentRating: number;
+  /** True when shadow-banned or high rating awaiting admin check. */
+  isHidden?: boolean;
   contentRatingChecked?: boolean;
   shadowBanned?: boolean;
   ownerId?: string;
@@ -54,7 +60,6 @@ export function shouldHideItemFromSearch(
   }
 
   const contentRating = Number(meta.contentRating ?? DEFAULT_CONTENT_RATING);
-  const shadowBanned = meta.shadowBanned ?? false;
   const ownerId = meta.ownerId;
 
   if (
@@ -65,10 +70,13 @@ export function shouldHideItemFromSearch(
     return false;
   }
 
-  if (
-    contentRating >= CONTENT_RATING_CENSOR_THRESHOLD &&
-    meta.contentRatingChecked === false
-  ) {
+  // Prefer server-precomputed isHidden; fall back to legacy public-index flags.
+  const alwaysHidden =
+    meta.isHidden === true ||
+    meta.shadowBanned === true ||
+    (contentRating >= CONTENT_RATING_CENSOR_THRESHOLD &&
+      meta.contentRatingChecked === false);
+  if (alwaysHidden) {
     return true;
   }
 
@@ -88,10 +96,6 @@ export function shouldHideItemFromSearch(
 
   // Strict greater-than: rating == threshold must remain visible.
   if (contentRating > threshold) {
-    return true;
-  }
-
-  if (shadowBanned) {
     return true;
   }
 

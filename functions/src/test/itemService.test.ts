@@ -12,7 +12,10 @@ import {
   Role,
 } from "../generated/graphql";
 
-import { CONTENT_RATING_CENSOR_THRESHOLD } from "../contentRatingDefaults";
+import {
+  CONTENT_RATING_CENSOR_THRESHOLD,
+  DEFAULT_CONTENT_RATING,
+} from "../contentRatingDefaults";
 
 describe("ItemService.tokenizeName", () => {
   let service: ItemService;
@@ -128,11 +131,70 @@ describe("ItemService.shouldCensorItem", () => {
   });
 
   it("Apply default content rating threshold for unauthenticated users", () => {
+    // Guests fall back to DEFAULT_CONTENT_RATING (Category IIB / 2B = 3).
+    expect(DEFAULT_CONTENT_RATING).toBe(3);
+
+    item.contentRating = 2;
+    item.contentRatingChecked = true;
+    expect((service as any).shouldCensorItem(item, null)).toEqual(false);
+
+    item.contentRating = DEFAULT_CONTENT_RATING;
+    item.contentRatingChecked = true;
+    expect((service as any).shouldCensorItem(item, null)).toEqual(false);
+
     item.contentRating = CONTENT_RATING_CENSOR_THRESHOLD - 1;
     expect((service as any).shouldCensorItem(item, null)).toEqual(false);
 
     item.contentRating = CONTENT_RATING_CENSOR_THRESHOLD;
     expect((service as any).shouldCensorItem(item, null)).toEqual(true);
+  });
+
+  it("falls back to DEFAULT_CONTENT_RATING (2B/3) when logged-in user object has no visibleContentRating property at all", () => {
+    // Distinct from null/undefined-on-key: the field was never present on the user.
+    expect(DEFAULT_CONTENT_RATING).toBe(3);
+    const userWithoutRatingField = { id: "3" } as any;
+    expect(
+      Object.prototype.hasOwnProperty.call(
+        userWithoutRatingField,
+        "visibleContentRating",
+      ),
+    ).toBe(false);
+
+    // Would be censored if fallback were Category I (1).
+    item.contentRating = 2;
+    item.contentRatingChecked = true;
+    expect(
+      (service as any).shouldCensorItem(item, userWithoutRatingField),
+    ).toEqual(false);
+
+    item.contentRating = DEFAULT_CONTENT_RATING;
+    item.contentRatingChecked = true;
+    expect(
+      (service as any).shouldCensorItem(item, userWithoutRatingField),
+    ).toEqual(false);
+
+    // Above 2B threshold — hide (checked so censor-threshold gate is not the cause).
+    item.contentRating = DEFAULT_CONTENT_RATING + 1;
+    item.contentRatingChecked = true;
+    expect(
+      (service as any).shouldCensorItem(item, userWithoutRatingField),
+    ).toEqual(true);
+  });
+
+  it("falls back to DEFAULT_CONTENT_RATING (2B/3) when logged-in user has null visibleContentRating", () => {
+    user.visibleContentRating = null;
+
+    item.contentRating = 2;
+    item.contentRatingChecked = true;
+    expect((service as any).shouldCensorItem(item, user)).toEqual(false);
+
+    item.contentRating = DEFAULT_CONTENT_RATING;
+    item.contentRatingChecked = true;
+    expect((service as any).shouldCensorItem(item, user)).toEqual(false);
+
+    item.contentRating = DEFAULT_CONTENT_RATING + 1;
+    item.contentRatingChecked = true;
+    expect((service as any).shouldCensorItem(item, user)).toEqual(true);
   });
 
   it("Show users their own items regardless of content rating", () => {

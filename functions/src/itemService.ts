@@ -188,13 +188,16 @@ export class ItemService {
         status,
         keywordForQuery,
       );
-      // mapService applies per-geohash-bound limit/offset (restored prior behavior).
+      // mapService already applies per-bound .limit/.offset. Pass offset=0 here and
+      // request enough rows for global pagination; the final slice() below applies
+      // offset once so pages are not emptied by a double offset.
+      const fetchLimit = Math.max(limit + offset, limit);
       const items = await this.mapService.getLocationsByRadius(
         query,
         { latitude, longitude },
         radiusKm,
-        limit,
-        offset,
+        fetchLimit,
+        0,
       );
       const mapped = await Promise.all(
         items.map((item) => this._itemModelToItem(item, loggedInUser)),
@@ -2077,12 +2080,13 @@ export class ItemService {
       let lastDoc: firebase.firestore.QueryDocumentSnapshot | null = null;
       let processed = 0;
       var itemIndexMap: { [title: string]: string[] } = {};
-      // Per-item rating metadata for client-side SearchBar content-rating filters.
+      // Per-item rating metadata for client-side SearchBar filters.
+      // Do not publish raw moderation flags (shadowBanned / contentRatingChecked);
+      // fold them into a single precomputed isHidden for the public index zip.
       var itemMetaMap: {
         [itemId: string]: {
           contentRating: number;
-          contentRatingChecked: boolean;
-          shadowBanned: boolean;
+          isHidden: boolean;
           ownerId: string;
         };
       } = {};
@@ -2094,10 +2098,17 @@ export class ItemService {
           itemIndexMap[title] = [];
         }
         itemIndexMap[title].push(doc.id);
+        const contentRating =
+          itemData.contentRating ?? DEFAULT_CONTENT_RATING;
+        const contentRatingChecked = itemData.contentRatingChecked ?? false;
+        const shadowBanned = itemData.shadowBanned ?? false;
+        const isHidden =
+          shadowBanned ||
+          (contentRating >= CONTENT_RATING_CENSOR_THRESHOLD &&
+            !contentRatingChecked);
         itemMetaMap[doc.id] = {
-          contentRating: itemData.contentRating ?? DEFAULT_CONTENT_RATING,
-          contentRatingChecked: itemData.contentRatingChecked ?? false,
-          shadowBanned: itemData.shadowBanned ?? false,
+          contentRating,
+          isHidden,
           ownerId: itemData.ownerId || "",
         };
         // console.debug(`Adding item ${doc.id} with title "${title}" to index`);
