@@ -71,8 +71,25 @@ function tokenize(name: string): string[] {
   return Array.from(tokens).filter(Boolean);
 }
 
+function isHanToken(token: string): boolean {
+  return /\p{Script=Han}/u.test(token);
+}
+
 function tokenMatches(indexToken: string, queryToken: string): boolean {
   if (indexToken === queryToken) return true;
+
+  // Single-char and Han tokens: exact match only.
+  // Edit-distance ≤ 1 would otherwise treat every other Han char (or digit
+  // like "2") as a match for a one-char query such as "我".
+  if (
+    queryToken.length <= 1 ||
+    indexToken.length <= 1 ||
+    isHanToken(queryToken) ||
+    isHanToken(indexToken)
+  ) {
+    return false;
+  }
+
   // Prefix only (good → goodnight). Trailing pieces like "night" must not match.
   if (queryToken.length >= 3 && indexToken.startsWith(queryToken)) {
     return true;
