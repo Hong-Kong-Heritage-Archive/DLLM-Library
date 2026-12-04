@@ -896,7 +896,9 @@ Let me know if that works for you. No rush at all!`;
       );
     }
     if (data.locationType !== TransactionLocation.FaceToFace) {
-      // only the requestor can receive the transaction
+      // Only the designated receiver (or requestor if none) may receive.
+      // The item owner is allowed when they are that designated receiver
+      // (e.g. holder transferring the item back to the owner).
       const receiverId = data.receiverId ? data.receiverId : data.requestorId;
       if (receiverId !== receiver.id) {
         throw new Error(
@@ -904,6 +906,7 @@ Let me know if that works for you. No rush at all!`;
         );
       }
     } else {
+      // Face-to-face: caller becomes receiver (including owner-as-recipient).
       data.receiverId = receiver.id;
     }
 

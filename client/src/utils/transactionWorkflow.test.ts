@@ -35,6 +35,36 @@ describe("buildTransactionWorkflowState", () => {
     expect(plan.heading).toContain("Confirm");
   });
 
+  it("lets owner receive when they are the designated receiver", () => {
+    const plan = buildTransactionWorkflowState({
+      status: TransactionStatus.Transfered,
+      isOwner: true,
+      isHolder: false,
+      isRequestor: false,
+      isReceiver: true,
+      isQuickExchange: false,
+      translate: (_key, fallback) => fallback,
+    });
+
+    expect(plan.role).toBe("owner");
+    expect(plan.primaryAction).toBe("receive");
+  });
+
+  it("keeps owner waiting when transferred but not the receiver", () => {
+    const plan = buildTransactionWorkflowState({
+      status: TransactionStatus.Transfered,
+      isOwner: true,
+      isHolder: false,
+      isRequestor: false,
+      isReceiver: false,
+      isQuickExchange: false,
+      translate: (_key, fallback) => fallback,
+    });
+
+    expect(plan.role).toBe("owner");
+    expect(plan.primaryAction).toBe("wait");
+  });
+
   it("returns handoff guidance for owner on approved transaction", () => {
     const plan = buildTransactionWorkflowState({
       status: TransactionStatus.Approved,
