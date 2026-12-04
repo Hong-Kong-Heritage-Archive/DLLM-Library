@@ -71,11 +71,12 @@ export function shouldHideItemFromSearch(
   }
 
   // Prefer server-precomputed isHidden; fall back to legacy public-index flags.
+  // Missing/undefined contentRatingChecked means unchecked (backend default).
   const alwaysHidden =
     meta.isHidden === true ||
     meta.shadowBanned === true ||
     (contentRating >= CONTENT_RATING_CENSOR_THRESHOLD &&
-      meta.contentRatingChecked === false);
+      meta.contentRatingChecked !== true);
   if (alwaysHidden) {
     return true;
   }
