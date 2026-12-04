@@ -292,6 +292,15 @@ Let me know if that works for you. No rush at all!`;
     if (!item) {
       throw new Error(`Item with id ${itemId} not found`);
     }
+    // Owner already holds the item when holderId is unset — cannot request own book
+    if (
+      requestor.id === item.ownerId &&
+      (item.holderId == null || item.holderId === "")
+    ) {
+      throw new Error(
+        `Owner with id ${requestor.id} cannot request item with id ${itemId} while holding it`,
+      );
+    }
     let toList = [requestor.email];
     let ccList: string[] = [];
     let holder: User | null = null;
