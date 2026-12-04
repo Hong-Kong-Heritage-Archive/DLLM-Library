@@ -1,38 +1,23 @@
-// src/utils/SearchBar.tsx
-import React, { useState, useRef, useEffect, useCallback } from "react";
-import { TextField, Box, CircularProgress, Alert } from "@mui/material";
+// src/components/SearchBar.tsx
+import React, { useState, useRef, useEffect } from "react";
+import {
+  TextField,
+  Box,
+  Typography,
+  Button,
+  CircularProgress,
+  Alert,
+} from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { useOutletContext } from "react-router-dom";
-import { User } from "../generated/graphql";
 import { semanticTokens } from "../styles/semanticTokens";
-import {
-  ItemContentRatingMeta,
-  shouldHideItemFromSearch,
-} from "./contentRating";
-import { titleMatchesSearchQuery } from "./titleSearchMatch";
 
 interface SearchBarProps {
   loading?: boolean;
   error?: Error | null;
 }
 
-interface OutletContext {
-  user?: User;
-}
-
-interface ItemIndexCache {
-  lastBuildTime?: string;
-  index?: Record<string, string[]>;
-  itemMeta?: Record<string, ItemContentRatingMeta>;
-}
-
 const TitleCacheKey = "itemIndexJsonUrl";
-
-function containsChinese(str: string): boolean {
-  const chineseRegex = /\p{Script=Han}/u;
-  return chineseRegex.test(str);
-}
 
 const SearchBar: React.FC<SearchBarProps> = ({
   loading = false,
@@ -46,73 +31,6 @@ const SearchBar: React.FC<SearchBarProps> = ({
   );
   const [showSearchHints, setShowSearchHints] = useState(false);
   const navigate = useNavigate();
-  const { user } = useOutletContext<OutletContext>();
-
-  const handleSearchChange = useCallback(
-    (value: string) => {
-      setSearchQuery(value);
-      let filtered: string[] = [];
-      let itemsMap: Record<string, string[]> = {};
-      let itemMeta: Record<string, ItemContentRatingMeta> | undefined;
-      const trimmed = value.trim();
-      // either start to search when the user types more than 2 characters or
-      // value with chinese characters
-      if (trimmed.length > 2 || containsChinese(trimmed)) {
-        // Get items from localStorage
-        const cachedItems = localStorage.getItem(TitleCacheKey);
-        if (cachedItems) {
-          try {
-            const parsed = JSON.parse(cachedItems) as ItemIndexCache;
-            itemsMap = parsed.index || {};
-            itemMeta = parsed.itemMeta;
-            const keys = Object.keys(itemsMap);
-            if (keys.length > 0) {
-              filtered = keys.filter((key) =>
-                titleMatchesSearchQuery(key, trimmed),
-              );
-            }
-          } catch (parseError) {
-            console.error("Error parsing items from localStorage:", parseError);
-            setSearchResults({});
-          }
-        }
-      }
-
-      if (filtered.length > 0) {
-        const results: Record<string, string[]> = {};
-        // Legacy indexes have no itemMeta — skip rating filter so accounts with
-        // a low visibleContentRating are not fail-closed to DEFAULT (2B).
-        const hasItemMeta =
-          !!itemMeta && Object.keys(itemMeta).length > 0;
-        const viewer = user
-          ? {
-            id: user.id,
-            role: user.role,
-            visibleContentRating: user.visibleContentRating,
-          }
-          : null;
-
-        for (const result of filtered) {
-          const ids = itemsMap[result] || [];
-          const visibleIds = hasItemMeta
-            ? ids.filter(
-              (itemId) =>
-                !shouldHideItemFromSearch(itemMeta?.[itemId], viewer),
-            )
-            : ids;
-          if (visibleIds.length > 0) {
-            results[result] = visibleIds;
-          }
-        }
-        setSearchResults(results);
-        setShowSearchHints(Object.keys(results).length > 0);
-      } else {
-        setSearchResults({});
-        setShowSearchHints(false);
-      }
-    },
-    [user?.id, user?.role, user?.visibleContentRating],
-  );
 
   // Close search hints when clicking outside
   useEffect(() => {
@@ -131,14 +49,54 @@ const SearchBar: React.FC<SearchBarProps> = ({
     };
   }, []);
 
-  // Re-apply hidden rating filter when the signed-in account rating changes.
-  useEffect(() => {
-    if (searchQuery.trim().length > 0) {
-      handleSearchChange(searchQuery);
+  function containsChinese(str: string): boolean {
+    const chineseRegex = /\p{Script=Han}/u;
+    return chineseRegex.test(str);
+  }
+
+  // Handle search input changes
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    let filtered: string[] = [];
+    let itemsMap: Record<string, string[]> = {};
+    value = value.trim();
+    // either start to search when the user types more than 2 characters or
+    // value with chinese characters
+    if (value.length > 2 || containsChinese(value)) {
+      // Get items from localStorage
+      const cachedItems = localStorage.getItem(TitleCacheKey);
+      if (cachedItems) {
+        try {
+          itemsMap = JSON.parse(cachedItems).index;
+          const keys = Object.keys(itemsMap);
+          // Filter items by title
+          value = value.trim();
+          if (keys.length > 0) {
+            filtered = keys.filter((key) => {
+              return (
+                key.toLowerCase().includes(value.toLowerCase()) ||
+                key.includes(value)
+              );
+            });
+          }
+        } catch (error) {
+          console.error("Error parsing items from localStorage:", error);
+          setSearchResults({});
+        }
+      }
     }
-    // Typing already calls handleSearchChange; only re-run when viewer rating identity changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, user?.role, user?.visibleContentRating]);
+    if (filtered.length > 0) {
+      let results: Record<string, string[]> = {};
+      for (const result of filtered) {
+        results[result] = itemsMap[result] || [];
+      }
+      setSearchResults(results); // Limit to top 5 results
+      setShowSearchHints(true);
+    } else {
+      setSearchResults({});
+      setShowSearchHints(false);
+    }
+  };
 
   // Handle search result selection
   const handleSelectSearchResult = (title: string, itemsId: string[]) => {
