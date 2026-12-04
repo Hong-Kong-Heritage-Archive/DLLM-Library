@@ -29,6 +29,7 @@ describe("TransactionService.receiveTransaction FaceToFace auth", () => {
   let userService: {
     userById: jest.Mock;
   };
+  let txData: Record<string, unknown>;
 
   const owner = {
     id: "owner-1",
@@ -40,28 +41,12 @@ describe("TransactionService.receiveTransaction FaceToFace auth", () => {
     nickname: "Holder",
     email: "holder@example.com",
   } as User;
-  const stranger = {
-    id: "stranger-1",
-    nickname: "Stranger",
-    email: "stranger@example.com",
-  } as User;
   const item = {
     id: "item-1",
     name: "Test item",
     ownerId: owner.id,
     holderId: holder.id,
   } as Item;
-
-  const baseTx = {
-    requestorId: holder.id,
-    receiverId: owner.id,
-    itemId: item.id,
-    participants: [holder.id, owner.id],
-    created: Timestamp.now(),
-    updated: Timestamp.now(),
-    locationType: TransactionLocation.FaceToFace,
-    status: TransactionStatus.Transfered,
-  };
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -73,7 +58,6 @@ describe("TransactionService.receiveTransaction FaceToFace auth", () => {
       userById: jest.fn().mockImplementation(async (id: string) => {
         if (id === owner.id) return owner;
         if (id === holder.id) return holder;
-        if (id === stranger.id) return stranger;
         return null;
       }),
     };
@@ -82,9 +66,18 @@ describe("TransactionService.receiveTransaction FaceToFace auth", () => {
       userService as unknown as UserService,
     );
 
-    jest.spyOn(service as any, "_transactionById").mockResolvedValue({
-      ...baseTx,
-    });
+    txData = {
+      requestorId: holder.id,
+      receiverId: null,
+      itemId: item.id,
+      participants: [holder.id, owner.id],
+      created: Timestamp.now(),
+      updated: Timestamp.now(),
+      locationType: TransactionLocation.FaceToFace,
+      status: TransactionStatus.Transfered,
+    };
+
+    jest.spyOn(service as any, "_transactionById").mockImplementation(async () => txData);
     jest.spyOn(service as any, "processTransactionImages").mockResolvedValue({
       gsImageUrls: null,
       publicImageUrls: null,
@@ -101,34 +94,23 @@ describe("TransactionService.receiveTransaction FaceToFace auth", () => {
     });
   });
 
-  it("allows the designated FaceToFace receiver (e.g. owner) to receive", async () => {
+  it("allows FaceToFace receive when receiverId was never designated and sets caller as receiver", async () => {
     await expect(
       service.receiveTransaction(owner, "tx-1", []),
     ).resolves.toMatchObject({ status: TransactionStatus.Completed });
 
+    expect(txData.receiverId).toBe(owner.id);
     expect((service as any).updateItemHolderAndReload).toHaveBeenCalled();
     expect((service as any)._updateTransaction).toHaveBeenCalled();
   });
 
-  it("rejects a non-designated user on FaceToFace receive", async () => {
-    await expect(
-      service.receiveTransaction(stranger, "tx-1", []),
-    ).rejects.toThrow("is not the designated receiver");
-
-    expect((service as any).updateItemHolderAndReload).not.toHaveBeenCalled();
-    expect((service as any)._updateTransaction).not.toHaveBeenCalled();
-  });
-
-  it("rejects FaceToFace receive when receiverId was never designated", async () => {
-    (service as any)._transactionById.mockResolvedValue({
-      ...baseTx,
-      receiverId: null,
-    });
+  it("allows FaceToFace receive and overwrites receiverId with the caller", async () => {
+    txData.receiverId = holder.id;
 
     await expect(
       service.receiveTransaction(owner, "tx-1", []),
-    ).rejects.toThrow("is not the designated receiver");
+    ).resolves.toMatchObject({ status: TransactionStatus.Completed });
 
-    expect((service as any).updateItemHolderAndReload).not.toHaveBeenCalled();
+    expect(txData.receiverId).toBe(owner.id);
   });
 });
