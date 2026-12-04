@@ -836,7 +836,6 @@ const TransactionDetailPage: React.FC = () => {
               Holders never receive. Owners are blocked unless they are the
               designated receiver (e.g. holder handing the item back to owner). */}
           {!isHolder &&
-            (!isOwner || isReceiver) &&
             (isRequestor || isReceiver || isQuickExchange) &&
             transaction.status === TransactionStatus.Transfered && (
               <>
