@@ -41,7 +41,6 @@ import { useNavigate } from "react-router";
 import PaginationControls from "../components/PaginationControls";
 import { translateCategory } from "../utils/categoryTranslation";
 import SearchBar from "../utils/SearchBar";
-import { shouldHideItemFromSearch } from "../utils/contentRating";
 
 const ITEMS_QUERY = gql`
   query ItemsByLocation(
@@ -80,8 +79,6 @@ const ITEMS_QUERY = gql`
       publishedYear
       language
       createdAt
-      contentRating
-      ownerId
     }
   }
 `;
@@ -138,20 +135,6 @@ interface OutletContext {
 const ITEMS_PER_PAGE = 12;
 const SEARCH_RADIUS_OPTIONS = [1, 5, 10, 25, 50];
 const DEFAULT_SEARCH_RADIUS_KM = 10;
-const SEARCH_RADIUS_STORAGE_KEY = "itemAll.searchRadiusKm";
-
-function readStoredSearchRadiusKm(): number {
-  if (typeof window === "undefined") return DEFAULT_SEARCH_RADIUS_KM;
-  const fromUrl = Number(
-    new URLSearchParams(window.location.search).get("radiusKm"),
-  );
-  if (SEARCH_RADIUS_OPTIONS.includes(fromUrl)) return fromUrl;
-  const fromStorage = Number(
-    window.localStorage.getItem(SEARCH_RADIUS_STORAGE_KEY),
-  );
-  if (SEARCH_RADIUS_OPTIONS.includes(fromStorage)) return fromStorage;
-  return DEFAULT_SEARCH_RADIUS_KM;
-}
 
 type FilterType = "none" | "keyword" | "category" | "classification";
 
@@ -191,7 +174,7 @@ const ItemAllPage: React.FC = () => {
   const [categoryInput, setCategoryInput] = useState<string>(categoryFromUrl);
   const [keyword, setKeyword] = useState<string>("");
   const [searchRadiusKm, setSearchRadiusKm] = useState<number>(
-    readStoredSearchRadiusKm,
+    DEFAULT_SEARCH_RADIUS_KM,
   );
   const [searchKeyword, setSearchKeyword] = useState<string>("");
   const [locationError, setLocationError] = useState<string | null>(null);
@@ -477,41 +460,19 @@ const ItemAllPage: React.FC = () => {
   const isSearchActive = hasSearched && activeFilterType !== "none";
 
   // Calculate distances for items
-  const itemsWithDistance = useMemo(() => {
-    const viewer = user
-      ? {
-        id: user.id,
-        role: user.role,
-        visibleContentRating: user.visibleContentRating,
-      }
-      : null;
-
-    return (
-      itemsData?.itemsByLocation
-        .filter((item) => {
-          const meta =
-            item.contentRating == null
-              ? undefined
-              : {
-                contentRating: item.contentRating,
-                ownerId: item.ownerId,
-              };
-          return !shouldHideItemFromSearch(meta, viewer);
-        })
-        .map((item) => ({
-          ...item,
-          distance:
-            item.location && location
-              ? calculateDistance(
-                item.location.latitude,
-                item.location.longitude,
-                location.latitude,
-                location.longitude,
-              )
-              : 0,
-        })) || []
-    );
-  }, [itemsData?.itemsByLocation, location, user]);
+  const itemsWithDistance =
+    itemsData?.itemsByLocation.map((item) => ({
+      ...item,
+      distance:
+        item.location && location
+          ? calculateDistance(
+            item.location.latitude,
+            item.location.longitude,
+            location.latitude,
+            location.longitude,
+          )
+          : 0,
+    })) || [];
 
   // Get active filter label for display
   const getActiveFilterLabel = (): string => {
@@ -589,24 +550,15 @@ const ItemAllPage: React.FC = () => {
               <FormControl size="small" sx={{ minWidth: 120 }}>
                 <InputLabel>{t("itemsAll.searchRadius", "Radius")}</InputLabel>
                 <Select
-                  value={String(searchRadiusKm)}
+                  value={searchRadiusKm}
                   label={t("itemsAll.searchRadius", "Radius")}
-                  onChange={(e: SelectChangeEvent<string>) => {
-                    const next = Number(e.target.value);
-                    if (!SEARCH_RADIUS_OPTIONS.includes(next)) return;
-                    setSearchRadiusKm(next);
-                    window.localStorage.setItem(
-                      SEARCH_RADIUS_STORAGE_KEY,
-                      String(next),
-                    );
-                    const nextParams = new URLSearchParams(searchParams);
-                    nextParams.set("radiusKm", String(next));
-                    setSearchParams(nextParams, { replace: true });
+                  onChange={(e: SelectChangeEvent<number>) => {
+                    setSearchRadiusKm(Number(e.target.value));
                     setPage(1);
                   }}
                 >
                   {SEARCH_RADIUS_OPTIONS.map((r) => (
-                    <MenuItem key={r} value={String(r)}>
+                    <MenuItem key={r} value={r}>
                       {r} km
                     </MenuItem>
                   ))}
