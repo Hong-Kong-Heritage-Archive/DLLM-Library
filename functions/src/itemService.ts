@@ -1900,14 +1900,32 @@ export class ItemService {
     return row[b.length];
   }
 
+  private isHanToken(token: string): boolean {
+    return /\p{Script=Han}/u.test(token);
+  }
+
   /**
    * Match a query token against an indexed token: exact match, prefix of a
    * compound token (good → goodnight), or a 1-edit typo on the whole token.
    * Do not split compounds: "night" must not match inside "goodnight", so
    * "good night" stays empty while "Goodnight" / "goodnight" still hit.
+   * Single-char and Han tokens are exact-only (mirrors client titleSearchMatch).
    */
   private tokenMatchesIndex(indexToken: string, queryToken: string): boolean {
     if (indexToken === queryToken) return true;
+
+    // Single-char and Han tokens: exact match only.
+    // Edit-distance ≤ 1 would otherwise treat every other Han char (or digit
+    // like "2") as a match for a one-char query such as "我".
+    if (
+      queryToken.length <= 1 ||
+      indexToken.length <= 1 ||
+      this.isHanToken(queryToken) ||
+      this.isHanToken(indexToken)
+    ) {
+      return false;
+    }
+
     // Prefix only when the query is a leading piece of a longer index token
     // (good → goodnight). Do not treat a trailing piece (night) as a match.
     if (queryToken.length >= 3 && indexToken.startsWith(queryToken)) {
