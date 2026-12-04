@@ -20,7 +20,7 @@ jest.mock("../platform", () => ({
 
 const { TransactionService } = require("../transactionService") as typeof import("../transactionService");
 
-describe("TransactionService.receiveTransaction FaceToFace auth", () => {
+describe("TransactionService.receiveTransaction", () => {
   let service: TransactionServiceType;
   let itemService: {
     itemById: jest.Mock;
@@ -110,16 +110,23 @@ describe("TransactionService.receiveTransaction FaceToFace auth", () => {
     expect((service as any)._updateTransaction).toHaveBeenCalled();
   });
 
-  it("rejects a non-designated user on FaceToFace receive", async () => {
+  it("records the actual receiver on FaceToFace receive", async () => {
     await expect(
       service.receiveTransaction(stranger, "tx-1", []),
-    ).rejects.toThrow("is not the designated receiver");
+    ).resolves.toMatchObject({ status: TransactionStatus.Completed });
 
-    expect((service as any).updateItemHolderAndReload).not.toHaveBeenCalled();
-    expect((service as any)._updateTransaction).not.toHaveBeenCalled();
+    expect((service as any).updateItemHolderAndReload).toHaveBeenCalledWith(item, stranger);
+    expect((service as any)._updateTransaction).toHaveBeenCalledWith(
+      "tx-1",
+      TransactionStatus.Completed,
+      owner,
+      expect.anything(),
+      expect.objectContaining({ receiverId: stranger.id }),
+      expect.anything(),
+    );
   });
 
-  it("rejects FaceToFace receive when receiverId was never designated", async () => {
+  it("records the receiver when FaceToFace receiverId was not designated", async () => {
     (service as any)._transactionById.mockResolvedValue({
       ...baseTx,
       receiverId: null,
@@ -127,8 +134,29 @@ describe("TransactionService.receiveTransaction FaceToFace auth", () => {
 
     await expect(
       service.receiveTransaction(owner, "tx-1", []),
-    ).rejects.toThrow("is not the designated receiver");
+    ).resolves.toMatchObject({ status: TransactionStatus.Completed });
+
+    expect((service as any)._updateTransaction).toHaveBeenCalledWith(
+      "tx-1",
+      TransactionStatus.Completed,
+      owner,
+      expect.anything(),
+      expect.objectContaining({ receiverId: owner.id }),
+      expect.anything(),
+    );
+  });
+
+  it("rejects a non-designated receiver for other locations", async () => {
+    (service as any)._transactionById.mockResolvedValue({
+      ...baseTx,
+      locationType: TransactionLocation.HolderLocation,
+    });
+
+    await expect(
+      service.receiveTransaction(stranger, "tx-1", []),
+    ).rejects.toThrow("is not the receiver of transaction");
 
     expect((service as any).updateItemHolderAndReload).not.toHaveBeenCalled();
+    expect((service as any)._updateTransaction).not.toHaveBeenCalled();
   });
 });

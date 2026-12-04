@@ -24,7 +24,7 @@ const mockCollection = db.collection as jest.Mock;
 const mockAdd = jest.fn();
 const mockTransactionsCollection = { add: mockAdd };
 
-describe("TransactionService.createTransaction owner-as-holder guard", () => {
+describe("TransactionService.createTransaction owner requests", () => {
   let service: TransactionServiceType;
   let itemService: {
     itemById: jest.Mock;
@@ -69,14 +69,17 @@ describe("TransactionService.createTransaction owner-as-holder guard", () => {
       itemService as unknown as ItemService,
       userService as unknown as UserService,
     );
+    jest.spyOn(service as any, "_transactionsNotStatus").mockResolvedValue(
+      new Map(),
+    );
   });
 
-  it("rejects when the owner requests their own book with null holderId", async () => {
+  it.each([null, ""])("allows an owner request with holderId %p", async (holderId) => {
     const item = {
       id: "item-1",
       name: "Owned book",
       ownerId: owner.id,
-      holderId: null,
+      holderId,
     } as Item;
     itemService.itemById.mockResolvedValue(item);
 
@@ -88,31 +91,16 @@ describe("TransactionService.createTransaction owner-as-holder guard", () => {
         0,
         "I want my own book",
       ),
-    ).rejects.toThrow("cannot request item");
+    ).resolves.toMatchObject({ id: "tx-1", status: TransactionStatus.Pending });
 
-    expect(mockAdd).not.toHaveBeenCalled();
-  });
-
-  it("rejects when the owner requests their own book with empty holderId", async () => {
-    const item = {
-      id: "item-1",
-      name: "Owned book",
-      ownerId: owner.id,
-      holderId: "",
-    } as Item;
-    itemService.itemById.mockResolvedValue(item);
-
-    await expect(
-      service.createTransaction(
-        owner,
-        item.id,
-        TransactionLocation.HolderLocation,
-        0,
-        "I want my own book",
-      ),
-    ).rejects.toThrow("cannot request item");
-
-    expect(mockAdd).not.toHaveBeenCalled();
+    expect(mockAdd).toHaveBeenCalledWith(
+      expect.objectContaining({
+        requestorId: owner.id,
+        itemId: item.id,
+        participants: [owner.id],
+        location: owner.location,
+      }),
+    );
   });
 
   it("allows the owner to request when a different user is the holder", async () => {
@@ -123,10 +111,6 @@ describe("TransactionService.createTransaction owner-as-holder guard", () => {
       holderId: holder.id,
     } as Item;
     itemService.itemById.mockResolvedValue(item);
-    jest.spyOn(service as any, "_transactionsNotStatus").mockResolvedValue({
-      size: 0,
-    });
-
     const result = await service.createTransaction(
       owner,
       item.id,
