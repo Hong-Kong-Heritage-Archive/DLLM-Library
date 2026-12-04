@@ -895,19 +895,27 @@ Let me know if that works for you. No rush at all!`;
         `Transaction with id ${id} is not in transfered status, current status: ${data.status}`,
       );
     }
+    // Authorize before mutating receiverId / holder. FaceToFace previously
+    // assigned the caller unconditionally, which let any authenticated user
+    // who knew the transaction id claim the item.
     if (data.locationType !== TransactionLocation.FaceToFace) {
-      // Only the designated receiver (or requestor if none) may receive.
-      // The item owner is allowed when they are that designated receiver
-      // (e.g. holder transferring the item back to the owner).
-      const receiverId = data.receiverId ? data.receiverId : data.requestorId;
-      if (receiverId !== receiver.id) {
+      // Designated receiver, or requestor when none was set.
+      const expectedReceiverId = data.receiverId
+        ? data.receiverId
+        : data.requestorId;
+      if (expectedReceiverId !== receiver.id) {
         throw new Error(
           `User with id ${receiver.id} is not the receiver of transaction with id ${id}`,
         );
       }
     } else {
-      // Face-to-face: caller becomes receiver (including owner-as-recipient).
-      data.receiverId = receiver.id;
+      // Face-to-face: only the pre-designated receiver may complete receipt
+      // (includes owner-as-recipient when receiverId was set to the owner).
+      if (!data.receiverId || data.receiverId !== receiver.id) {
+        throw new Error(
+          `User with id ${receiver.id} is not the designated receiver of transaction with id ${id}`,
+        );
+      }
     }
 
     // update the item holder to the requestor
