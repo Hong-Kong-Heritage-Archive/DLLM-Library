@@ -181,26 +181,47 @@ export class ItemService {
     limit: number = 20,
     offset: number = 0,
   ): Promise<Item[]> {
-    let query = this._itemsQuery(classifications, category, status, keyword);
-    const items = this.mapService.getLocationsByRadius(
-      query,
-      { latitude, longitude },
-      radiusKm,
-      limit,
-      offset,
-    );
-    const filteredItems: Item[] = [];
-    await Promise.all(
-      (await items).map(async (item) => {
-        const rv = await this._itemModelToItem(item, loggedInUser);
-        if (rv != null) {
-          filteredItems.push(rv);
-        }
-      }),
-    );
+    const load = async (keywordForQuery: string | null | undefined) => {
+      const query = this._itemsQuery(
+        classifications,
+        category,
+        status,
+        keywordForQuery,
+      );
+      // mapService already applies per-bound .limit/.offset. Pass offset=0 here and
+      // request enough rows for global pagination; the final slice() below applies
+      // offset once so pages are not emptied by a double offset.
+      const fetchLimit = Math.max(limit + offset, limit);
+      const items = await this.mapService.getLocationsByRadius(
+        query,
+        { latitude, longitude },
+        radiusKm,
+        fetchLimit,
+        0,
+      );
+      const mapped = await Promise.all(
+        items.map((item) => this._itemModelToItem(item, loggedInUser)),
+      );
+      return mapped.filter((item): item is Item => item != null);
+    };
 
-    // Ensure results satisfy full keyword token match on nameIndex
-    return this.filterItemsByKeyword(filteredItems, keyword);
+    // Fast path: Firestore array-contains on the first token.
+    let filteredItems = await load(keyword);
+    let ordered = this.filterItemsByKeyword(filteredItems, keyword);
+
+    // Misspellings / split compounds (e.g. "good light moon" vs "Goodnight Moon")
+    // fail the first-token prefilter. Retry over the full radius set with fuzzy
+    // token matching in filterItemsByKeyword.
+    if (
+      ordered.length === 0 &&
+      keyword != null &&
+      String(keyword).trim().length > 0
+    ) {
+      filteredItems = await load(null);
+      ordered = this.filterItemsByKeyword(filteredItems, keyword);
+    }
+
+    return ordered.slice(offset, offset + limit);
   }
 
   async totalItemsCountByLocation(
@@ -644,8 +665,17 @@ export class ItemService {
       return true;
     }
 
-    let userContentRatingThreshold = loggedInUser
-      ? loggedInUser.visibleContentRating
+    // Anonymous and logged-in users without a set rating both fall back to
+    // DEFAULT_CONTENT_RATING (Category IIB / 2B).
+    const rawThreshold = loggedInUser?.visibleContentRating;
+    const parsedThreshold = Number(rawThreshold);
+    const hasValidThreshold =
+      loggedInUser != null &&
+      rawThreshold !== null &&
+      rawThreshold !== undefined &&
+      !Number.isNaN(parsedThreshold);
+    const userContentRatingThreshold = hasValidThreshold
+      ? parsedThreshold
       : DEFAULT_CONTENT_RATING;
 
     if (item.contentRating > userContentRatingThreshold) {
@@ -1849,7 +1879,70 @@ export class ItemService {
     return Array.from(tokens).filter(Boolean);
   }
 
-  // Filter items so that item's nameIndex contains all tokens from keyword
+  /** Levenshtein distance — used for 1-edit typo tolerance on search tokens. */
+  private editDistance(a: string, b: string): number {
+    if (a === b) return 0;
+    if (a.length === 0) return b.length;
+    if (b.length === 0) return a.length;
+    const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 0; i < a.length; i++) {
+      let prev = i + 1;
+      for (let j = 0; j < b.length; j++) {
+        const cur =
+          a[i] === b[j]
+            ? row[j]
+            : 1 + Math.min(row[j], row[j + 1], prev);
+        row[j] = prev;
+        prev = cur;
+      }
+      row[b.length] = prev;
+    }
+    return row[b.length];
+  }
+
+  private isHanToken(token: string): boolean {
+    return /\p{Script=Han}/u.test(token);
+  }
+
+  /**
+   * Match a query token against an indexed token: exact match, prefix of a
+   * compound token (good → goodnight), or a 1-edit typo on the whole token.
+   * Do not split compounds: "night" must not match inside "goodnight", so
+   * "good night" stays empty while "Goodnight" / "goodnight" still hit.
+   * Single-char and Han tokens are exact-only (mirrors client titleSearchMatch).
+   */
+  private tokenMatchesIndex(indexToken: string, queryToken: string): boolean {
+    if (indexToken === queryToken) return true;
+
+    // Single-char and Han tokens: exact match only.
+    // Edit-distance ≤ 1 would otherwise treat every other Han char (or digit
+    // like "2") as a match for a one-char query such as "我".
+    if (
+      queryToken.length <= 1 ||
+      indexToken.length <= 1 ||
+      this.isHanToken(queryToken) ||
+      this.isHanToken(indexToken)
+    ) {
+      return false;
+    }
+
+    // Prefix only when the query is a leading piece of a longer index token
+    // (good → goodnight). Do not treat a trailing piece (night) as a match.
+    if (queryToken.length >= 3 && indexToken.startsWith(queryToken)) {
+      return true;
+    }
+    // Allow one-character typos between similar-length whole tokens only.
+    if (
+      Math.abs(indexToken.length - queryToken.length) <= 1 &&
+      this.editDistance(indexToken, queryToken) <= 1
+    ) {
+      return true;
+    }
+    return false;
+  }
+
+  // Filter items so that item's nameIndex covers all tokens from keyword.
+  // Uses fuzzy token matching so minor misspellings still hit (Item.all UI).
   private filterItemsByKeyword(items: Item[], keyword?: string | null): Item[] {
     if (!keyword || String(keyword).trim().length === 0) return items;
     const tokens = this.tokenizeName(keyword)
@@ -1857,13 +1950,21 @@ export class ItemService {
       .filter(Boolean);
     if (tokens.length === 0) return items;
 
-    // console.log("filterItemsByKeyword: filtering for tokens:", tokens);
-
     return items.filter((item) => {
-      const idx = Array.isArray((item as any).nameIndex)
+      const idx: string[] = Array.isArray((item as any).nameIndex)
         ? (item as any).nameIndex.map((v: any) => String(v).toLowerCase())
         : [];
-      return tokens.every((t) => idx.includes(t));
+      // Fallback: tokenize the display name when nameIndex is missing on the
+      // GraphQL Item shape (stripped fields) but name is still present.
+      const nameTokens: string[] =
+        idx.length > 0
+          ? idx
+          : this.tokenizeName(item.name || "")
+              .map((t) => t.toLowerCase())
+              .filter(Boolean);
+      return tokens.every((t) =>
+        nameTokens.some((it: string) => this.tokenMatchesIndex(it, t)),
+      );
     });
   }
 
@@ -1997,6 +2098,16 @@ export class ItemService {
       let lastDoc: firebase.firestore.QueryDocumentSnapshot | null = null;
       let processed = 0;
       var itemIndexMap: { [title: string]: string[] } = {};
+      // Per-item rating metadata for client-side SearchBar filters.
+      // Do not publish raw moderation flags (shadowBanned / contentRatingChecked);
+      // fold them into a single precomputed isHidden for the public index zip.
+      var itemMetaMap: {
+        [itemId: string]: {
+          contentRating: number;
+          isHidden: boolean;
+          ownerId: string;
+        };
+      } = {};
       const data = await db.collection("items").get();
       data.forEach((doc) => {
         const itemData = doc.data() as ItemModel;
@@ -2005,6 +2116,19 @@ export class ItemService {
           itemIndexMap[title] = [];
         }
         itemIndexMap[title].push(doc.id);
+        const contentRating =
+          itemData.contentRating ?? DEFAULT_CONTENT_RATING;
+        const contentRatingChecked = itemData.contentRatingChecked ?? false;
+        const shadowBanned = itemData.shadowBanned ?? false;
+        const isHidden =
+          shadowBanned ||
+          (contentRating >= CONTENT_RATING_CENSOR_THRESHOLD &&
+            !contentRatingChecked);
+        itemMetaMap[doc.id] = {
+          contentRating,
+          isHidden,
+          ownerId: itemData.ownerId || "",
+        };
         // console.debug(`Adding item ${doc.id} with title "${title}" to index`);
       });
       console.log(
@@ -2015,6 +2139,7 @@ export class ItemService {
       const gsUrl = await UploadJsonToGCS("item_index.zip", {
         lastBuildTime: lastBuildTime,
         index: itemIndexMap,
+        itemMeta: itemMetaMap,
       });
       let updateHostConfig: HostConfig =
         await this.systemService.getHostConfig();
