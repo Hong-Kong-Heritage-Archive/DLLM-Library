@@ -292,6 +292,15 @@ Let me know if that works for you. No rush at all!`;
     if (!item) {
       throw new Error(`Item with id ${itemId} not found`);
     }
+    // Owner already holds the item when holderId is unset — cannot request own book
+    if (
+      requestor.id === item.ownerId &&
+      (item.holderId == null || item.holderId === "")
+    ) {
+      throw new Error(
+        `Owner with id ${requestor.id} cannot request item with id ${itemId} while holding it`,
+      );
+    }
     let toList = [requestor.email];
     let ccList: string[] = [];
     let holder: User | null = null;
@@ -895,16 +904,27 @@ Let me know if that works for you. No rush at all!`;
         `Transaction with id ${id} is not in transfered status, current status: ${data.status}`,
       );
     }
+    // Authorize before mutating receiverId / holder. FaceToFace previously
+    // assigned the caller unconditionally, which let any authenticated user
+    // who knew the transaction id claim the item.
     if (data.locationType !== TransactionLocation.FaceToFace) {
-      // only the requestor can receive the transaction
-      const receiverId = data.receiverId ? data.receiverId : data.requestorId;
-      if (receiverId !== receiver.id) {
+      // Designated receiver, or requestor when none was set.
+      const expectedReceiverId = data.receiverId
+        ? data.receiverId
+        : data.requestorId;
+      if (expectedReceiverId !== receiver.id) {
         throw new Error(
           `User with id ${receiver.id} is not the receiver of transaction with id ${id}`,
         );
       }
     } else {
-      data.receiverId = receiver.id;
+      // Face-to-face: only the pre-designated receiver may complete receipt
+      // (includes owner-as-recipient when receiverId was set to the owner).
+      if (!data.receiverId || data.receiverId !== receiver.id) {
+        throw new Error(
+          `User with id ${receiver.id} is not the designated receiver of transaction with id ${id}`,
+        );
+      }
     }
 
     // update the item holder to the requestor

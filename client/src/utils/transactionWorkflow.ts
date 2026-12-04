@@ -69,6 +69,22 @@ export function buildTransactionWorkflowState(
       }
 
       if (ctx.status === TransactionStatus.Transfered) {
+        if (ctx.isReceiver) {
+          return {
+            role,
+            heading: ctx.translate(
+              "transactions.workflow.receiverTransferredHeading",
+              "Complete receipt confirmation",
+            ),
+            description: ctx.translate(
+              "transactions.workflow.receiverTransferredDescription",
+              "Please review the item and confirm receipt to complete the transaction.",
+            ),
+            severity: "warning",
+            primaryAction: "receive",
+            showSensitiveDetails,
+          };
+        }
         return {
           role,
           heading: ctx.translate("transactions.workflow.ownerTransferredHeading", "Waiting for receipt confirmation"),
