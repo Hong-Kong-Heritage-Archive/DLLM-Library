@@ -10,6 +10,7 @@ import {
   ItemContentRatingMeta,
   shouldHideItemFromSearch,
 } from "./contentRating";
+import { titleMatchesSearchQuery } from "./titleSearchMatch";
 
 interface SearchBarProps {
   loading?: boolean;
@@ -66,12 +67,9 @@ const SearchBar: React.FC<SearchBarProps> = ({
             itemMeta = parsed.itemMeta;
             const keys = Object.keys(itemsMap);
             if (keys.length > 0) {
-              filtered = keys.filter((key) => {
-                return (
-                  key.toLowerCase().includes(trimmed.toLowerCase()) ||
-                  key.includes(trimmed)
-                );
-              });
+              filtered = keys.filter((key) =>
+                titleMatchesSearchQuery(key, trimmed),
+              );
             }
           } catch (parseError) {
             console.error("Error parsing items from localStorage:", parseError);
@@ -82,25 +80,25 @@ const SearchBar: React.FC<SearchBarProps> = ({
 
       if (filtered.length > 0) {
         const results: Record<string, string[]> = {};
-        // Legacy indexes have no itemMeta — skip rating filter so Category I
-        // accounts are not fail-closed to DEFAULT_CONTENT_RATING (3).
+        // Legacy indexes have no itemMeta — skip rating filter so accounts with
+        // a low visibleContentRating are not fail-closed to DEFAULT (2B).
         const hasItemMeta =
           !!itemMeta && Object.keys(itemMeta).length > 0;
         const viewer = user
           ? {
-              id: user.id,
-              role: user.role,
-              visibleContentRating: user.visibleContentRating,
-            }
+            id: user.id,
+            role: user.role,
+            visibleContentRating: user.visibleContentRating,
+          }
           : null;
 
         for (const result of filtered) {
           const ids = itemsMap[result] || [];
           const visibleIds = hasItemMeta
             ? ids.filter(
-                (itemId) =>
-                  !shouldHideItemFromSearch(itemMeta?.[itemId], viewer),
-              )
+              (itemId) =>
+                !shouldHideItemFromSearch(itemMeta?.[itemId], viewer),
+            )
             : ids;
           if (visibleIds.length > 0) {
             results[result] = visibleIds;

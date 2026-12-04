@@ -14,8 +14,11 @@
 export const DEFAULT_CONTENT_RATING = 3;
 export const CONTENT_RATING_CENSOR_THRESHOLD = 4;
 
-/** Visible rating used by SearchBar when the viewer is not logged in (Category I only). */
-export const GUEST_VISIBLE_CONTENT_RATING = 1;
+/**
+ * Visible rating for anonymous (not logged in) viewers — Category IIB (2B).
+ * Keep in sync with backend DEFAULT_CONTENT_RATING for unauthenticated censoring.
+ */
+export const GUEST_VISIBLE_CONTENT_RATING = DEFAULT_CONTENT_RATING;
 
 /** Compact item fields stored in the client title-search index for hidden rating filters. */
 export interface ItemContentRatingMeta {
@@ -33,11 +36,12 @@ export interface ContentRatingViewer {
 
 /**
  * Mirror of backend ItemService.shouldCensorItem for client-side SearchBar filtering.
- * Guests use GUEST_VISIBLE_CONTENT_RATING (1), not DEFAULT_CONTENT_RATING.
+ * - Anonymous viewers: GUEST_VISIBLE_CONTENT_RATING (Category IIB / 2B).
+ * - Logged-in with missing/invalid visibleContentRating: DEFAULT_CONTENT_RATING (2B).
+ * - Logged-in with a set visibleContentRating: that value.
  *
  * Visibility rule: show when item.contentRating <= viewer threshold
- * (i.e. hide only when item.contentRating > threshold). Equal ratings stay visible,
- * so a Category I account can see Category I titles such as Goodnight Moon.
+ * (i.e. hide only when item.contentRating > threshold). Equal ratings stay visible.
  */
 export function shouldHideItemFromSearch(
   meta: ItemContentRatingMeta | undefined,
@@ -50,7 +54,6 @@ export function shouldHideItemFromSearch(
   }
 
   const contentRating = Number(meta.contentRating ?? DEFAULT_CONTENT_RATING);
-  const contentRatingChecked = meta.contentRatingChecked ?? false;
   const shadowBanned = meta.shadowBanned ?? false;
   const ownerId = meta.ownerId;
 
@@ -64,19 +67,24 @@ export function shouldHideItemFromSearch(
 
   if (
     contentRating >= CONTENT_RATING_CENSOR_THRESHOLD &&
-    !contentRatingChecked
+    meta.contentRatingChecked === false
   ) {
     return true;
   }
 
   const rawThreshold = viewer?.visibleContentRating;
   const parsedThreshold = Number(rawThreshold);
-  const threshold =
-    rawThreshold === null ||
-    rawThreshold === undefined ||
-    Number.isNaN(parsedThreshold)
-      ? GUEST_VISIBLE_CONTENT_RATING
-      : parsedThreshold;
+  const hasValidThreshold =
+    rawThreshold !== null &&
+    rawThreshold !== undefined &&
+    !Number.isNaN(parsedThreshold);
+
+  // Anonymous → guest 2B; logged-in without a set rating → default 2B.
+  const threshold = hasValidThreshold
+    ? parsedThreshold
+    : viewer != null
+      ? DEFAULT_CONTENT_RATING
+      : GUEST_VISIBLE_CONTENT_RATING;
 
   // Strict greater-than: rating == threshold must remain visible.
   if (contentRating > threshold) {
