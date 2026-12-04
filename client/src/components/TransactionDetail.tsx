@@ -832,9 +832,10 @@ const TransactionDetailPage: React.FC = () => {
               </Box>
             )}
 
-          {/* Receive Button - Transferred */}
+          {/* Receive Button - Transferred.
+              Holders never receive. Owners are blocked unless they are the
+              designated receiver (e.g. holder handing the item back to owner). */}
           {!isHolder &&
-            !isOwner &&
             (isRequestor || isReceiver || isQuickExchange) &&
             transaction.status === TransactionStatus.Transfered && (
               <>
