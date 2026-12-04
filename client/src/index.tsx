@@ -33,21 +33,15 @@ const renderApp = async () => {
 
 void renderApp();
 
-// Dev/local: always unregister so a leftover production SW cannot serve a
- // stale bundle (Chrome is more aggressive about keeping old controllers).
- // Production still registers the PWA worker.
-if (process.env.NODE_ENV === "production") {
-  serviceWorker.register({
-    onSuccess: () => console.log("Service Worker registered successfully"),
-    onUpdate: (registration) => {
-      console.log("New Service Worker version available");
-      const waitingWorker = registration.waiting;
-      if (waitingWorker) {
-        waitingWorker.postMessage({ type: "SKIP_WAITING" });
-        window.location.reload();
-      }
-    },
-  });
-} else {
-  serviceWorker.unregister();
-}
+// Register the Service Worker for PWA features
+serviceWorker.register({
+  onSuccess: () => console.log("Service Worker registered successfully"),
+  onUpdate: (registration) => {
+    console.log("New Service Worker version available");
+    const waitingWorker = registration.waiting;
+    if (waitingWorker) {
+      waitingWorker.postMessage({ type: "SKIP_WAITING" });
+      window.location.reload();
+    }
+  },
+});
