@@ -100,7 +100,7 @@ const ItemRecentPage: React.FC = () => {
 
   const filteredItems =
     data?.recentAddedItems.filter((item) =>
-      statusFilter ? item.status === statusFilter : true
+      statusFilter ? item.status === statusFilter : true,
     ) || [];
 
   return (
@@ -124,7 +124,9 @@ const ItemRecentPage: React.FC = () => {
             </IconButton>
             <Typography variant="h5" sx={{ flexGrow: 1, fontWeight: "bold" }}>
               {selectedCategory
-                ? t("item.categoryItems", "{{category}} Items", { category: selectedCategory })
+                ? t("item.categoryItems", "{{category}} Items", {
+                    category: selectedCategory,
+                  })
                 : t("item.recentItems", "Recent Items")}
             </Typography>
           </Box>
@@ -153,7 +155,8 @@ const ItemRecentPage: React.FC = () => {
                   onChange={(e) => {
                     setSearchParams((prev) => {
                       const next = new URLSearchParams(prev);
-                      if (e.target.value) next.set("status", e.target.value); else next.delete("status");
+                      if (e.target.value) next.set("status", e.target.value);
+                      else next.delete("status");
                       return next;
                     });
                   }}
@@ -221,7 +224,10 @@ const ItemRecentPage: React.FC = () => {
               <PaginationControls
                 currentPage={page}
                 onPageChange={handlePageChange}
-                hasNextPage={filteredItems.length === ITEMS_PER_PAGE}
+                hasNextPage={
+                  totalCountData != null &&
+                  page * ITEMS_PER_PAGE < totalCountData?.totalItemsCount
+                }
                 hasPrevPage={page > 1}
                 isLoading={loading}
                 itemsPerPage={ITEMS_PER_PAGE}
@@ -249,7 +255,10 @@ const ItemRecentPage: React.FC = () => {
             </Typography>
             <Typography variant="body2" color="text.secondary">
               {statusFilter || selectedCategory
-                ? t("itemsAll.tryDifferentFilters", "Try adjusting your filters")
+                ? t(
+                    "itemsAll.tryDifferentFilters",
+                    "Try adjusting your filters",
+                  )
                 : t("itemsAll.noItemsYet", "No items available yet")}
             </Typography>
           </Box>
