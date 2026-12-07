@@ -349,7 +349,7 @@ export const resolvers: Resolvers = {
     },
     recentAddedItems: async (
       _: any,
-      { limit = 20, offset = 0, category, random = false }: any,
+      { limit = 20, offset = 0, category, random = false, status }: any,
       { loginUser }: Context,
     ): Promise<Item[]> => {
       const user = loginUser ? await userService.userById(loginUser.uid) : null;
@@ -364,7 +364,17 @@ export const resolvers: Resolvers = {
         offset,
         category,
         random,
+        status,
       );
+    },
+    totalRecentAddedItemsCount: async (
+      _: any,
+      { category, status }: any,
+      { loginUser }: Context,
+    ): Promise<number> => {
+      // Same viewer + filters as recentAddedItems so count matches visible list.
+      const user = loginUser ? await userService.userById(loginUser.uid) : null;
+      return itemService.totalRecentAddedItemsCount(user, category, status);
     },
     user: async (
       _: any,
