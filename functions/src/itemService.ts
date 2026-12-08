@@ -1493,7 +1493,7 @@ export class ItemService {
       query = query.where("category", "array-contains-any", category);
     }
     const snapshot =
-      rawLimit != null ? await query.limit(rawLimit).get() : await query.get();
+      rawLimit ? await query.limit(rawLimit).get() : await query.get();
     return snapshot.docs;
   }
 
