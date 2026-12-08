@@ -1475,33 +1475,87 @@ export class ItemService {
     return true;
   }
 
+  /**
+   * Fetch candidate docs for recent-added listing (created desc, optional category).
+   * Visibility / status filtering happen in _visibleRecentAddedItems so pagination
+   * can run after content-rating censor (stable page size).
+   */
+  private async _fetchRecentAddedCandidateDocs(
+    category?: string[],
+    rawLimit?: number,
+  ): Promise<
+    firebase.firestore.QueryDocumentSnapshot<firebase.firestore.DocumentData>[]
+  > {
+    let query: FirebaseFirestore.Query = db
+      .collection("items")
+      .orderBy("created", "desc");
+    if (category && category.length > 0) {
+      query = query.where("category", "array-contains-any", category);
+    }
+    const snapshot =
+      rawLimit ? await query.limit(rawLimit).get() : await query.get();
+    return snapshot.docs;
+  }
+
+  /**
+   * Shared path for /item/recent: candidates → content-rating censor → status.
+   * Callers paginate after this so page size does not shrink with visibleContentRating.
+   */
+  private async _visibleRecentAddedItems(
+    loggedInUser: User | UserModel | null,
+    category?: string[],
+    status?: string | null,
+    rawLimit?: number,
+  ): Promise<Item[]> {
+    const docs = await this._fetchRecentAddedCandidateDocs(category, rawLimit);
+    const items: Item[] = [];
+    // Preserve created-desc order from the query (avoid Promise.all scramble).
+    for (const doc of docs) {
+      const item = await this._itemQueryToItem(doc, loggedInUser);
+      if (item == null) {
+        continue;
+      }
+      if (status && item.status !== status) {
+        continue;
+      }
+      items.push(item);
+    }
+    return items;
+  }
+
   async recentAddedItems(
     loggedInUser: User | UserModel | null,
     limit: number = 20,
     offset: number = 0,
     category?: string[],
     random: boolean = false,
+    status?: string | null,
   ): Promise<Item[]> {
     const RANDOM_SAMPLE_CAP = 100;
-    let query = db.collection("items").orderBy("created", "desc");
-    if (category && category.length > 0) {
-      query = query.where("category", "array-contains-any", category);
-    }
-    // Random mode samples from a recent window so bulk uploads do not dominate.
-    // Keep chronological pagination when random is false (e.g. /item/recent).
-    const snapshot = random
-      ? await query.limit(RANDOM_SAMPLE_CAP).get()
-      : await query.limit(limit).offset(offset).get();
-    const items: Item[] = [];
-    await Promise.all(
-      snapshot.docs.map(async (doc) => {
-        const rv = await this._itemQueryToItem(doc, loggedInUser);
-        if (rv != null) {
-          items.push(rv);
-        }
-      }),
+    // Random mode still samples from a recent window so bulk uploads do not dominate.
+    // Non-random (e.g. /item/recent) loads visible items then slices for stable pages.
+    const visible = await this._visibleRecentAddedItems(
+      loggedInUser,
+      category,
+      status,
+      random ? RANDOM_SAMPLE_CAP : undefined,
     );
-    return random ? sampleRandom(items, limit) : items;
+    return random
+      ? sampleRandom(visible, limit)
+      : visible.slice(offset, offset + limit);
+  }
+
+  async totalRecentAddedItemsCount(
+    loggedInUser: User | UserModel | null,
+    category?: string[],
+    status?: string | null,
+  ): Promise<number> {
+    const visible = await this._visibleRecentAddedItems(
+      loggedInUser,
+      category,
+      status,
+    );
+    return visible.length;
   }
 
   async recentItemsContentRatingNotChecked(

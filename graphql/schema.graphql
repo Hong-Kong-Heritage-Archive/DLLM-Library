@@ -403,7 +403,12 @@ type Query {
     offset: Int
     category: [String!]
     random: Boolean # sample from recent window instead of strict created desc
+    status: ItemStatus # optional; applied before pagination with content-rating filter
   ): [Item!]! # 最近新增的藏品
+  totalRecentAddedItemsCount(
+    category: [String!]
+    status: ItemStatus
+  ): Int! # Visible recent-added total (same filters as recentAddedItems)
   # 交易相關
   transaction(id: ID!): Transaction
   transactionsByItem(itemId: ID!): [Transaction!]! # 按藏品ID查詢交易

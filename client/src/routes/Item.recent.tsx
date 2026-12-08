@@ -4,22 +4,16 @@ import {
   Typography,
   Grid,
   IconButton,
-  TextField,
   MenuItem,
   Select,
   FormControl,
   InputLabel,
-  CircularProgress,
   Container,
 } from "@mui/material";
 import { ArrowBack } from "@mui/icons-material";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { gql, useQuery } from "@apollo/client";
-import {
-  RecentAddedItemsQuery,
-  RecentAddedItemsQueryVariables,
-  User,
-} from "../generated/graphql";
+import { User } from "../generated/graphql";
 import ItemPreview from "../components/ItemPreview";
 import { useTranslation } from "react-i18next";
 import { useOutletContext } from "react-router-dom";
@@ -31,8 +25,18 @@ interface OutletContext {
 }
 
 const ALL_RECENT_ITEMS_QUERY = gql`
-  query RecentAddedItems($limit: Int, $offset: Int, $category: [String!]) {
-    recentAddedItems(limit: $limit, offset: $offset, category: $category) {
+  query RecentAddedItems(
+    $limit: Int
+    $offset: Int
+    $category: [String!]
+    $status: ItemStatus
+  ) {
+    recentAddedItems(
+      limit: $limit
+      offset: $offset
+      category: $category
+      status: $status
+    ) {
       id
       name
       description
@@ -47,9 +51,9 @@ const ALL_RECENT_ITEMS_QUERY = gql`
   }
 `;
 
-const TOTAL_ITEMS_COUNT_QUERY = gql`
-  query TotalItemsCount($classifications: [String!]) {
-    totalItemsCount(classifications: $classifications)
+const TOTAL_RECENT_ITEMS_COUNT_QUERY = gql`
+  query TotalRecentAddedItemsCount($category: [String!], $status: ItemStatus) {
+    totalRecentAddedItemsCount(category: $category, status: $status)
   }
 `;
 
@@ -65,24 +69,26 @@ const ItemRecentPage: React.FC = () => {
   const selectedCategory = searchParams.get("category") || "";
   const page = parseInt(searchParams.get("page") || "1", 10);
 
-  const { data, loading, error } = useQuery<
-    RecentAddedItemsQuery,
-    RecentAddedItemsQueryVariables
-  >(ALL_RECENT_ITEMS_QUERY, {
-    variables: {
-      category: selectedCategory ? [selectedCategory] : [],
-      limit: ITEMS_PER_PAGE,
-      offset: (page - 1) * ITEMS_PER_PAGE,
-    },
+  const listVariables = {
+    category: selectedCategory ? [selectedCategory] : [],
+    status: statusFilter || null,
+    limit: ITEMS_PER_PAGE,
+    offset: (page - 1) * ITEMS_PER_PAGE,
+  };
+
+  const { data, loading, error } = useQuery(ALL_RECENT_ITEMS_QUERY, {
+    variables: listVariables,
+    fetchPolicy: "cache-and-network",
   });
 
-  const { data: totalCountData } = useQuery<
-    { totalItemsCount: number },
-    { classifications?: string[] }
-  >(TOTAL_ITEMS_COUNT_QUERY, {
+  const { data: totalCountData } = useQuery<{
+    totalRecentAddedItemsCount: number;
+  }>(TOTAL_RECENT_ITEMS_COUNT_QUERY, {
     variables: {
-      classifications: selectedCategory ? [selectedCategory] : undefined,
+      category: selectedCategory ? [selectedCategory] : [],
+      status: statusFilter || null,
     },
+    fetchPolicy: "cache-and-network",
   });
 
   const handleItemClick = (itemId: string) => {
@@ -98,10 +104,8 @@ const ItemRecentPage: React.FC = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const filteredItems =
-    data?.recentAddedItems.filter((item) =>
-      statusFilter ? item.status === statusFilter : true,
-    ) || [];
+  // Status is applied server-side before pagination for stable page size.
+  const filteredItems = data?.recentAddedItems || [];
 
   return (
     <Box sx={{ pb: 4 }}>
@@ -157,6 +161,7 @@ const ItemRecentPage: React.FC = () => {
                       const next = new URLSearchParams(prev);
                       if (e.target.value) next.set("status", e.target.value);
                       else next.delete("status");
+                      next.delete("page");
                       return next;
                     });
                   }}
@@ -178,7 +183,9 @@ const ItemRecentPage: React.FC = () => {
                 sx={{ ml: "auto" }}
               >
                 {t("itemsAll.itemsFound", "{{count}} items found", {
-                  count: filteredItems.length,
+                  count:
+                    totalCountData?.totalRecentAddedItemsCount ??
+                    filteredItems.length,
                 })}
               </Typography>
             </Box>
@@ -225,13 +232,14 @@ const ItemRecentPage: React.FC = () => {
                 currentPage={page}
                 onPageChange={handlePageChange}
                 hasNextPage={
-                  totalCountData != null &&
-                  page * ITEMS_PER_PAGE < totalCountData?.totalItemsCount
+                  totalCountData?.totalRecentAddedItemsCount != null &&
+                  page * ITEMS_PER_PAGE <
+                    totalCountData.totalRecentAddedItemsCount
                 }
                 hasPrevPage={page > 1}
                 isLoading={loading}
                 itemsPerPage={ITEMS_PER_PAGE}
-                totalItems={totalCountData?.totalItemsCount}
+                totalItems={totalCountData?.totalRecentAddedItemsCount}
                 showPageInfo={true}
               />
             </Box>

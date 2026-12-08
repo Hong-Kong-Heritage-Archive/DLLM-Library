@@ -199,3 +199,107 @@ describe("ItemService.shouldCensorItem", () => {
     expect((service as any).shouldCensorItem(item, user)).toEqual(false);
   });
 });
+
+describe("ItemService.recentAddedItems visibility and pagination", () => {
+  let service: ItemService;
+  const mockCategoryService = {} as any;
+  const mockSystemService = {} as any;
+
+  const viewer = {
+    id: "viewer",
+    visibleContentRating: 2,
+  } as User;
+
+  // Docs ordered newest-first (as created desc). Ratings 1 visible, 3 censored.
+  const candidateDocs = [
+    { id: "a", contentRating: 1, status: "AVAILABLE" },
+    { id: "b", contentRating: 3, status: "AVAILABLE" },
+    { id: "c", contentRating: 1, status: "AVAILABLE" },
+    { id: "d", contentRating: 3, status: "AVAILABLE" },
+    { id: "e", contentRating: 1, status: "AVAILABLE" },
+  ];
+
+  beforeEach(() => {
+    service = new ItemService(mockCategoryService, mockSystemService);
+    jest
+      .spyOn(service as any, "_fetchRecentAddedCandidateDocs")
+      .mockResolvedValue(candidateDocs);
+    jest
+      .spyOn(service as any, "_itemQueryToItem")
+      .mockImplementation(async (doc: any, loggedInUser: any) => {
+        if ((service as any).shouldCensorItem(doc, loggedInUser)) {
+          return null;
+        }
+        return {
+          id: doc.id,
+          contentRating: doc.contentRating,
+          status: doc.status,
+        };
+      });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("applies content rating before pagination so page size stays full", async () => {
+    const page = await service.recentAddedItems(viewer, 2, 0, [], false);
+
+    expect(page).toHaveLength(2);
+    expect(page.map((item) => item.id)).toEqual(["a", "c"]);
+  });
+
+  it("returns the next page of visible items after censored ones are skipped", async () => {
+    const page = await service.recentAddedItems(viewer, 2, 2, [], false);
+
+    expect(page).toHaveLength(1);
+    expect(page.map((item) => item.id)).toEqual(["e"]);
+  });
+
+  it("counts only items visible under the same content rating filter", async () => {
+    const count = await service.totalRecentAddedItemsCount(viewer, [], null);
+
+    expect(count).toBe(3);
+  });
+
+  it("keeps list length and count aligned for the same viewer", async () => {
+    const allVisible = await service.recentAddedItems(
+      viewer,
+      100,
+      0,
+      [],
+      false,
+    );
+    const count = await service.totalRecentAddedItemsCount(viewer, [], null);
+
+    expect(count).toBe(allVisible.length);
+  });
+
+  it("applies status filter before pagination for stable page size", async () => {
+    (service as any)._fetchRecentAddedCandidateDocs.mockResolvedValue([
+      { id: "a", contentRating: 1, status: "AVAILABLE" },
+      { id: "b", contentRating: 1, status: "RESERVED" },
+      { id: "c", contentRating: 1, status: "AVAILABLE" },
+      { id: "d", contentRating: 1, status: "RESERVED" },
+      { id: "e", contentRating: 1, status: "AVAILABLE" },
+    ]);
+
+    const page = await service.recentAddedItems(
+      viewer,
+      2,
+      0,
+      [],
+      false,
+      "AVAILABLE",
+    );
+    const count = await service.totalRecentAddedItemsCount(
+      viewer,
+      [],
+      "AVAILABLE",
+    );
+
+    expect(page).toHaveLength(2);
+    expect(page.map((item) => item.id)).toEqual(["a", "c"]);
+    expect(count).toBe(3);
+  });
+});
