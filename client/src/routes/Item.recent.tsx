@@ -13,7 +13,7 @@ import {
 import { ArrowBack } from "@mui/icons-material";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { gql, useQuery } from "@apollo/client";
-import { User } from "../generated/graphql";
+import { RecentAddedItemsQuery, User } from "../generated/graphql";
 import ItemPreview from "../components/ItemPreview";
 import { useTranslation } from "react-i18next";
 import { useOutletContext } from "react-router-dom";
@@ -76,10 +76,13 @@ const ItemRecentPage: React.FC = () => {
     offset: (page - 1) * ITEMS_PER_PAGE,
   };
 
-  const { data, loading, error } = useQuery(ALL_RECENT_ITEMS_QUERY, {
-    variables: listVariables,
-    fetchPolicy: "cache-and-network",
-  });
+  const { data, loading, error } = useQuery<RecentAddedItemsQuery>(
+    ALL_RECENT_ITEMS_QUERY,
+    {
+      variables: listVariables,
+      fetchPolicy: "cache-and-network",
+    },
+  );
 
   const { data: totalCountData } = useQuery<{
     totalRecentAddedItemsCount: number;
