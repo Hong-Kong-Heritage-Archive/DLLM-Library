@@ -23,7 +23,7 @@ export class SystemService {
     const hostConfigRef = await SYSTEM_DB.doc("hostConfig").get();
     let hostConfig: HostConfig;
     if (hostConfigRef.exists === false) {
-      const defaultHostConfig: HostConfigInput = {
+      const defaultHostConfig: HostConfig = {
         aboutUsText: "Welcome to our platform!",
         chatLink: "https://chat.example.com", // provide default values here
         splashScreenText: "",
@@ -32,7 +32,7 @@ export class SystemService {
         itemIndexJsonUrl: "",
         itemIndexLastBuildTime: new Date(),
       };
-      hostConfig = await this.updateHostConfig(defaultHostConfig);
+      hostConfig = await this._updateHostConfig(defaultHostConfig);
     } else {
       const data = hostConfigRef.data();
       hostConfig = data as HostConfig;
@@ -50,12 +50,22 @@ export class SystemService {
     }
     return hostConfig;
   }
+
   async updateHostConfig(
     hostConfigInput: HostConfigInput,
   ): Promise<HostConfig> {
+    const hostConfig: HostConfig = await this.getHostConfig();
+
+    return this._updateHostConfig({
+      ...hostConfig,
+      ...hostConfigInput,
+    });
+  }
+
+  async _updateHostConfig(hostConfig: HostConfig): Promise<HostConfig> {
     const hostConfigRef = SYSTEM_DB.doc("hostConfig");
-    console.log("Updating host config:", hostConfigInput);
-    let updatedFields: any = hostConfigInput;
+    console.log("Updating host config:", hostConfig);
+    let updatedFields: any = hostConfig;
     if (updatedFields.splashScreenImageUrl === undefined) {
       updatedFields.splashScreenImageUrl = null;
     } else if (updatedFields.splashScreenImageUrl?.startsWith("gs://")) {

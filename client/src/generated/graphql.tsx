@@ -107,11 +107,24 @@ export type HostConfig = {
 export type HostConfigInput = {
   aboutUsText: Scalars['String']['input'];
   chatLink: Scalars['String']['input'];
-  itemIndexJsonUrl: Scalars['String']['input'];
-  itemIndexLastBuildTime: Scalars['Date']['input'];
   itemShareMessageTemplates: Array<Scalars['String']['input']>;
   splashScreenImageUrl?: InputMaybe<Scalars['String']['input']>;
   splashScreenText: Scalars['String']['input'];
+};
+
+export type IncompleteRequest = {
+  __typename?: 'IncompleteRequest';
+  createdAt: Scalars['Date']['output'];
+  id: Scalars['ID']['output'];
+  requestorEmail: Scalars['String']['output'];
+  requestorName: Scalars['String']['output'];
+  updatedAt: Scalars['Date']['output'];
+};
+
+export type IncompleteRequestsPage = {
+  __typename?: 'IncompleteRequestsPage';
+  requests: Array<IncompleteRequest>;
+  totalCount: Scalars['Int']['output'];
 };
 
 export type Item = {
@@ -236,8 +249,11 @@ export type Mutation = {
   createItemsFromJSON: Array<Item>;
   createNewsPost: NewsPost;
   createQuickTransaction: Transaction;
+  createTransaction: Transaction;
   createUser: User;
   deleteCategoryTree: Scalars['Boolean']['output'];
+  deleteIncompleteRequest: Scalars['Boolean']['output'];
+  deleteIncompleteRequests: Scalars['Boolean']['output'];
   deleteItem: Scalars['Boolean']['output'];
   deleteItemComment: Scalars['Boolean']['output'];
   deleteUser: Scalars['Boolean']['output'];
@@ -343,6 +359,14 @@ export type MutationCreateQuickTransactionArgs = {
 };
 
 
+export type MutationCreateTransactionArgs = {
+  details?: InputMaybe<Scalars['String']['input']>;
+  itemId: Scalars['ID']['input'];
+  location?: TransactionLocation;
+  locationIndex?: Scalars['Int']['input'];
+};
+
+
 export type MutationCreateUserArgs = {
   address?: InputMaybe<Scalars['String']['input']>;
   email: Scalars['String']['input'];
@@ -353,6 +377,16 @@ export type MutationCreateUserArgs = {
 
 export type MutationDeleteCategoryTreeArgs = {
   categoryPath: Scalars['String']['input'];
+};
+
+
+export type MutationDeleteIncompleteRequestArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationDeleteIncompleteRequestsArgs = {
+  ids: Array<Scalars['ID']['input']>;
 };
 
 
@@ -514,6 +548,7 @@ export type Query = {
   geocodeAddress?: Maybe<Location>;
   hostConfig: HostConfig;
   hotCategories: Array<Scalars['String']['output']>;
+  incompleteRequestsByItem: IncompleteRequestsPage;
   item?: Maybe<Item>;
   itemConfig: ItemConfig;
   items: Array<Item>;
@@ -536,6 +571,9 @@ export type Query = {
   totalItemsCount: Scalars['Int']['output'];
   totalItemsCountByLocation: Scalars['Int']['output'];
   totalItemsCountByUser: Scalars['Int']['output'];
+  totalItemsCountOnLoanByHolder: Scalars['Int']['output'];
+  totalItemsCountOnLoanByOwner: Scalars['Int']['output'];
+  totalRecentAddedItemsCount: Scalars['Int']['output'];
   transaction?: Maybe<Transaction>;
   transactions: Array<Transaction>;
   transactionsByItem: Array<Transaction>;
@@ -581,6 +619,13 @@ export type QueryGeocodeAddressArgs = {
 
 export type QueryHotCategoriesArgs = {
   limit?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryIncompleteRequestsByItemArgs = {
+  itemId: Scalars['ID']['input'];
+  limit?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
 };
 
 
@@ -689,6 +734,7 @@ export type QueryRecentAddedItemsArgs = {
   limit?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   random?: InputMaybe<Scalars['Boolean']['input']>;
+  status?: InputMaybe<ItemStatus>;
 };
 
 
@@ -739,6 +785,28 @@ export type QueryTotalItemsCountByUserArgs = {
   keyword?: InputMaybe<Scalars['String']['input']>;
   status?: InputMaybe<ItemStatus>;
   userId: Scalars['ID']['input'];
+};
+
+
+export type QueryTotalItemsCountOnLoanByHolderArgs = {
+  category?: InputMaybe<Array<Scalars['String']['input']>>;
+  keyword?: InputMaybe<Scalars['String']['input']>;
+  status?: InputMaybe<ItemStatus>;
+  userId: Scalars['ID']['input'];
+};
+
+
+export type QueryTotalItemsCountOnLoanByOwnerArgs = {
+  category?: InputMaybe<Array<Scalars['String']['input']>>;
+  keyword?: InputMaybe<Scalars['String']['input']>;
+  status?: InputMaybe<ItemStatus>;
+  userId: Scalars['ID']['input'];
+};
+
+
+export type QueryTotalRecentAddedItemsCountArgs = {
+  category?: InputMaybe<Array<Scalars['String']['input']>>;
+  status?: InputMaybe<ItemStatus>;
 };
 
 
@@ -892,14 +960,6 @@ export type CreateUserBooklistMutationVariables = Exact<{
 
 export type CreateUserBooklistMutation = { __typename?: 'Mutation', createNewsPost: { __typename?: 'NewsPost', id: string, title: string, relatedItems?: Array<{ __typename?: 'Item', id: string }> | null } };
 
-export type AddItemToUserBooklistMutationVariables = Exact<{
-  id: Scalars['ID']['input'];
-  relatedItemIds?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
-}>;
-
-
-export type AddItemToUserBooklistMutation = { __typename?: 'Mutation', updateNewsPost: { __typename?: 'NewsPost', id: string, relatedItems?: Array<{ __typename?: 'Item', id: string }> | null } };
-
 export type AddItemToCollaborativeBooklistMutationVariables = Exact<{
   id: Scalars['ID']['input'];
   itemId: Scalars['ID']['input'];
@@ -908,6 +968,13 @@ export type AddItemToCollaborativeBooklistMutationVariables = Exact<{
 
 
 export type AddItemToCollaborativeBooklistMutation = { __typename?: 'Mutation', addItemToNewsPost: { __typename?: 'NewsPost', id: string } };
+
+export type GeocodeAddressLocationQueryVariables = Exact<{
+  address: Scalars['String']['input'];
+}>;
+
+
+export type GeocodeAddressLocationQuery = { __typename?: 'Query', geocodeAddress?: { __typename?: 'Location', latitude: number, longitude: number } | null };
 
 export type RecentItemsWithoutClassificationsQueryVariables = Exact<{
   limit?: InputMaybe<Scalars['Int']['input']>;
@@ -962,6 +1029,13 @@ export type ApproveContentRatingMutationVariables = Exact<{
 
 export type ApproveContentRatingMutation = { __typename?: 'Mutation', updateItem: { __typename?: 'Item', id: string, contentRating: number, contentRatingChecked?: boolean | null, shadowBanned?: boolean | null } };
 
+export type ExchangePointNameQueryVariables = Exact<{
+  userId: Scalars['ID']['input'];
+}>;
+
+
+export type ExchangePointNameQuery = { __typename?: 'Query', user?: { __typename?: 'User', id: string, nickname?: string | null } | null };
+
 export type AddItemCommentMutationVariables = Exact<{
   itemId: Scalars['ID']['input'];
   content: Scalars['String']['input'];
@@ -986,7 +1060,7 @@ export type ItemNewsRelatedPostsQueryVariables = Exact<{
 }>;
 
 
-export type ItemNewsRelatedPostsQuery = { __typename?: 'Query', newsRecentPosts: Array<{ __typename?: 'NewsPost', id: string, title: string, createdAt: any, images?: Array<string> | null, tags?: Array<string> | null }> };
+export type ItemNewsRelatedPostsQuery = { __typename?: 'Query', newsRecentPosts: Array<{ __typename?: 'NewsPost', id: string, title: string, createdAt: any, updatedAt: any, images?: Array<string> | null, tags?: Array<string> | null }> };
 
 export type ItemQueryVariables = Exact<{
   itemId: Scalars['ID']['input'];
@@ -1006,6 +1080,23 @@ export type ContactHolderMutationVariables = Exact<{
 
 
 export type ContactHolderMutation = { __typename?: 'Mutation', contactHolder: boolean };
+
+export type MyRequestsQueryVariables = Exact<{
+  userId: Scalars['ID']['input'];
+}>;
+
+
+export type MyRequestsQuery = { __typename?: 'Query', transactionsByUser: Array<{ __typename?: 'Transaction', id: string, requestor: { __typename?: 'User', id: string } }> };
+
+export type CreateTransactionMutationVariables = Exact<{
+  itemId: Scalars['ID']['input'];
+  location: TransactionLocation;
+  locationIndex?: InputMaybe<Scalars['Int']['input']>;
+  details?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type CreateTransactionMutation = { __typename?: 'Mutation', createTransaction: { __typename?: 'Transaction', id: string, status: TransactionStatus, createdAt: any, updatedAt: any } };
 
 export type CreateQuickTransactionMutationVariables = Exact<{
   itemId: Scalars['ID']['input'];
@@ -1057,6 +1148,29 @@ export type ItemTransactionsQueryVariables = Exact<{
 
 
 export type ItemTransactionsQuery = { __typename?: 'Query', transactionsByItem: Array<{ __typename?: 'Transaction', id: string, status: TransactionStatus, createdAt: any, updatedAt: any, requestor: { __typename?: 'User', id: string, nickname?: string | null, email: string }, receiver?: { __typename?: 'User', id: string, nickname?: string | null, email: string } | null }> };
+
+export type IncompleteRequestsByItemQueryVariables = Exact<{
+  itemId: Scalars['ID']['input'];
+  limit?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+
+export type IncompleteRequestsByItemQuery = { __typename?: 'Query', incompleteRequestsByItem: { __typename?: 'IncompleteRequestsPage', totalCount: number, requests: Array<{ __typename?: 'IncompleteRequest', id: string, requestorName: string, requestorEmail: string, createdAt: any, updatedAt: any }> } };
+
+export type DeleteIncompleteRequestMutationVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type DeleteIncompleteRequestMutation = { __typename?: 'Mutation', deleteIncompleteRequest: boolean };
+
+export type DeleteIncompleteRequestsMutationVariables = Exact<{
+  ids: Array<Scalars['ID']['input']> | Scalars['ID']['input'];
+}>;
+
+
+export type DeleteIncompleteRequestsMutation = { __typename?: 'Mutation', deleteIncompleteRequests: boolean };
 
 export type CreateItemMutationVariables = Exact<{
   name: Scalars['String']['input'];
@@ -1174,12 +1288,19 @@ export type NewsRecentPostsQueryVariables = Exact<{
 
 export type NewsRecentPostsQuery = { __typename?: 'Query', newsRecentPosts: Array<{ __typename?: 'NewsPost', id: string, title: string, images?: Array<string> | null, createdAt: any, updatedAt: any, tags?: Array<string> | null, relatedItems?: Array<{ __typename?: 'Item', id: string, name: string, description?: string | null, condition: ItemCondition, category: Array<string>, status: ItemStatus, images?: Array<string> | null, publishedYear?: number | null, language: Language, createdAt: any }> | null }> };
 
+export type SaveMeetingAddressMutationVariables = Exact<{
+  address?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type SaveMeetingAddressMutation = { __typename?: 'Mutation', updateUser: { __typename?: 'User', id: string, address?: string | null, location?: { __typename?: 'Location', latitude: number, longitude: number, geohash?: string | null } | null } };
+
 export type GetTransactionQueryVariables = Exact<{
   id: Scalars['ID']['input'];
 }>;
 
 
-export type GetTransactionQuery = { __typename?: 'Query', transaction?: { __typename?: 'Transaction', id: string, status: TransactionStatus, createdAt: any, updatedAt: any, details?: string | null, images?: Array<string> | null, item: { __typename?: 'Item', id: string, name: string, description?: string | null, images?: Array<string> | null, thumbnails?: Array<string> | null, condition: ItemCondition, category: Array<string>, ownerId: string, holderId?: string | null, location?: { __typename?: 'Location', latitude: number, longitude: number } | null }, requestor: { __typename?: 'User', id: string, nickname?: string | null, email: string, role: Role, address?: string | null, contactMethods?: Array<{ __typename?: 'ContactMethod', type: ContactMethodType, value: string, isPublic: boolean }> | null, location?: { __typename?: 'Location', latitude: number, longitude: number } | null }, receiver?: { __typename?: 'User', id: string, nickname?: string | null, email: string, role: Role, address?: string | null, contactMethods?: Array<{ __typename?: 'ContactMethod', type: ContactMethodType, value: string, isPublic: boolean }> | null, location?: { __typename?: 'Location', latitude: number, longitude: number } | null } | null, location?: { __typename?: 'Location', latitude: number, longitude: number } | null } | null };
+export type GetTransactionQuery = { __typename?: 'Query', transaction?: { __typename?: 'Transaction', id: string, status: TransactionStatus, createdAt: any, updatedAt: any, expireAt?: any | null, details?: string | null, images?: Array<string> | null, item: { __typename?: 'Item', id: string, name: string, description?: string | null, images?: Array<string> | null, thumbnails?: Array<string> | null, condition: ItemCondition, category: Array<string>, ownerId: string, holderId?: string | null, location?: { __typename?: 'Location', latitude: number, longitude: number } | null }, requestor: { __typename?: 'User', id: string, nickname?: string | null, email: string, role: Role, address?: string | null, contactMethods?: Array<{ __typename?: 'ContactMethod', type: ContactMethodType, value: string, isPublic: boolean }> | null, location?: { __typename?: 'Location', latitude: number, longitude: number } | null }, receiver?: { __typename?: 'User', id: string, nickname?: string | null, email: string, role: Role, address?: string | null, contactMethods?: Array<{ __typename?: 'ContactMethod', type: ContactMethodType, value: string, isPublic: boolean }> | null, location?: { __typename?: 'Location', latitude: number, longitude: number } | null } | null, location?: { __typename?: 'Location', latitude: number, longitude: number } | null } | null };
 
 export type ReceiveTransactionMutationVariables = Exact<{
   id: Scalars['ID']['input'];
@@ -1215,22 +1336,6 @@ export type ItemsByUserQueryVariables = Exact<{
 
 
 export type ItemsByUserQuery = { __typename?: 'Query', itemsByUser: Array<{ __typename?: 'Item', id: string, name: string, description?: string | null, condition: ItemCondition, status: ItemStatus, images?: Array<string> | null, thumbnails?: Array<string> | null, category: Array<string>, clssfctns?: Array<string> | null, publishedYear?: number | null, language: Language, createdAt: any, location?: { __typename?: 'Location', latitude: number, longitude: number } | null }> };
-
-export type TotalItemsByUserQueryVariables = Exact<{
-  userId: Scalars['ID']['input'];
-  category?: InputMaybe<Array<Scalars['String']['input']> | Scalars['String']['input']>;
-  isExchangePointItem?: InputMaybe<Scalars['Boolean']['input']>;
-}>;
-
-
-export type TotalItemsByUserQuery = { __typename?: 'Query', totalItemsCountByUser: number };
-
-export type GeocodeAddressQueryVariables = Exact<{
-  address: Scalars['String']['input'];
-}>;
-
-
-export type GeocodeAddressQuery = { __typename?: 'Query', geocodeAddress?: { __typename?: 'Location', latitude: number, longitude: number, geohash?: string | null } | null };
 
 export type UserQueryVariables = Exact<{
   userId: Scalars['ID']['input'];
@@ -1276,6 +1381,13 @@ export type GetOnLoanItemsByHolderQueryVariables = Exact<{
 
 
 export type GetOnLoanItemsByHolderQuery = { __typename?: 'Query', itemsOnLoanByHolder: Array<{ __typename?: 'Item', id: string, name: string, description?: string | null, condition: ItemCondition, images?: Array<string> | null, updatedAt: any, createdAt: any, ownerId: string, holderId?: string | null, status: ItemStatus, deposit?: number | null }> };
+
+export type TotalItemsCountOnLoanByHolderQueryVariables = Exact<{
+  userId: Scalars['ID']['input'];
+}>;
+
+
+export type TotalItemsCountOnLoanByHolderQuery = { __typename?: 'Query', totalItemsCountOnLoanByHolder: number };
 
 export type GetUserQueryVariables = Exact<{
   id: Scalars['ID']['input'];
@@ -1339,7 +1451,7 @@ export type ItemsByLocationQueryVariables = Exact<{
 }>;
 
 
-export type ItemsByLocationQuery = { __typename?: 'Query', itemsByLocation: Array<{ __typename?: 'Item', id: string, name: string, description?: string | null, condition: ItemCondition, status: ItemStatus, images?: Array<string> | null, thumbnails?: Array<string> | null, category: Array<string>, clssfctns?: Array<string> | null, publishedYear?: number | null, language: Language, createdAt: any, location?: { __typename?: 'Location', latitude: number, longitude: number } | null }> };
+export type ItemsByLocationQuery = { __typename?: 'Query', itemsByLocation: Array<{ __typename?: 'Item', id: string, name: string, description?: string | null, condition: ItemCondition, status: ItemStatus, images?: Array<string> | null, thumbnails?: Array<string> | null, category: Array<string>, clssfctns?: Array<string> | null, publishedYear?: number | null, language: Language, createdAt: any, contentRating: number, ownerId: string, location?: { __typename?: 'Location', latitude: number, longitude: number } | null }> };
 
 export type TotalItemsCountByLocationQueryVariables = Exact<{
   latitude: Scalars['Float']['input'];
@@ -1362,17 +1474,19 @@ export type RecentAddedItemsQueryVariables = Exact<{
   limit?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   category?: InputMaybe<Array<Scalars['String']['input']> | Scalars['String']['input']>;
+  status?: InputMaybe<ItemStatus>;
 }>;
 
 
 export type RecentAddedItemsQuery = { __typename?: 'Query', recentAddedItems: Array<{ __typename?: 'Item', id: string, name: string, description?: string | null, condition: ItemCondition, category: Array<string>, status: ItemStatus, images?: Array<string> | null, publishedYear?: number | null, language: Language, createdAt: any }> };
 
-export type TotalItemsCountQueryVariables = Exact<{
-  classifications?: InputMaybe<Array<Scalars['String']['input']> | Scalars['String']['input']>;
+export type TotalRecentAddedItemsCountQueryVariables = Exact<{
+  category?: InputMaybe<Array<Scalars['String']['input']> | Scalars['String']['input']>;
+  status?: InputMaybe<ItemStatus>;
 }>;
 
 
-export type TotalItemsCountQuery = { __typename?: 'Query', totalItemsCount: number };
+export type TotalRecentAddedItemsCountQuery = { __typename?: 'Query', totalRecentAddedItemsCount: number };
 
 export type GetHostConfigQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -1395,19 +1509,26 @@ export type GetOnLoanItemsByOwnerQueryVariables = Exact<{
 
 export type GetOnLoanItemsByOwnerQuery = { __typename?: 'Query', itemsOnLoanByOwner: Array<{ __typename?: 'Item', id: string, name: string, description?: string | null, condition: ItemCondition, images?: Array<string> | null, updatedAt: any, createdAt: any, ownerId: string, holderId?: string | null, status: ItemStatus, deposit?: number | null }> };
 
+export type TotalItemsCountOnLoanByOwnerQueryVariables = Exact<{
+  userId: Scalars['ID']['input'];
+}>;
+
+
+export type TotalItemsCountOnLoanByOwnerQuery = { __typename?: 'Query', totalItemsCountOnLoanByOwner: number };
+
 export type GetUserTransactionsQueryVariables = Exact<{
   userId: Scalars['ID']['input'];
 }>;
 
 
-export type GetUserTransactionsQuery = { __typename?: 'Query', transactionsByUser: Array<{ __typename?: 'Transaction', id: string, status: TransactionStatus, createdAt: any, updatedAt: any, item: { __typename?: 'Item', id: string, name: string, images?: Array<string> | null, thumbnails?: Array<string> | null, ownerId: string, location?: { __typename?: 'Location', latitude: number, longitude: number } | null }, requestor: { __typename?: 'User', id: string, nickname?: string | null, email: string } }> };
+export type GetUserTransactionsQuery = { __typename?: 'Query', transactionsByUser: Array<{ __typename?: 'Transaction', id: string, status: TransactionStatus, createdAt: any, updatedAt: any, expireAt?: any | null, item: { __typename?: 'Item', id: string, name: string, images?: Array<string> | null, thumbnails?: Array<string> | null, ownerId: string, location?: { __typename?: 'Location', latitude: number, longitude: number } | null }, requestor: { __typename?: 'User', id: string, nickname?: string | null, email: string } }> };
 
 export type GetUserOpenTransactionsQueryVariables = Exact<{
   userId: Scalars['ID']['input'];
 }>;
 
 
-export type GetUserOpenTransactionsQuery = { __typename?: 'Query', openTransactionsByUser: Array<{ __typename?: 'Transaction', id: string, status: TransactionStatus, createdAt: any, updatedAt: any, item: { __typename?: 'Item', id: string, name: string, images?: Array<string> | null, thumbnails?: Array<string> | null, ownerId: string, location?: { __typename?: 'Location', latitude: number, longitude: number } | null }, requestor: { __typename?: 'User', id: string, nickname?: string | null, email: string } }> };
+export type GetUserOpenTransactionsQuery = { __typename?: 'Query', openTransactionsByUser: Array<{ __typename?: 'Transaction', id: string, status: TransactionStatus, createdAt: any, updatedAt: any, expireAt?: any | null, item: { __typename?: 'Item', id: string, name: string, images?: Array<string> | null, thumbnails?: Array<string> | null, ownerId: string, location?: { __typename?: 'Location', latitude: number, longitude: number } | null }, requestor: { __typename?: 'User', id: string, nickname?: string | null, email: string } }> };
 
 export type GenerateSignedUrlMutationVariables = Exact<{
   fileName: Scalars['String']['input'];
@@ -1653,43 +1774,6 @@ export function useCreateUserBooklistMutation(baseOptions?: Apollo.MutationHookO
 export type CreateUserBooklistMutationHookResult = ReturnType<typeof useCreateUserBooklistMutation>;
 export type CreateUserBooklistMutationResult = Apollo.MutationResult<CreateUserBooklistMutation>;
 export type CreateUserBooklistMutationOptions = Apollo.BaseMutationOptions<CreateUserBooklistMutation, CreateUserBooklistMutationVariables>;
-export const AddItemToUserBooklistDocument = gql`
-    mutation AddItemToUserBooklist($id: ID!, $relatedItemIds: [ID!]) {
-  updateNewsPost(id: $id, relatedItemIds: $relatedItemIds) {
-    id
-    relatedItems {
-      id
-    }
-  }
-}
-    `;
-export type AddItemToUserBooklistMutationFn = Apollo.MutationFunction<AddItemToUserBooklistMutation, AddItemToUserBooklistMutationVariables>;
-
-/**
- * __useAddItemToUserBooklistMutation__
- *
- * To run a mutation, you first call `useAddItemToUserBooklistMutation` within a React component and pass it any options that fit your needs.
- * When your component renders, `useAddItemToUserBooklistMutation` returns a tuple that includes:
- * - A mutate function that you can call at any time to execute the mutation
- * - An object with fields that represent the current status of the mutation's execution
- *
- * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
- *
- * @example
- * const [addItemToUserBooklistMutation, { data, loading, error }] = useAddItemToUserBooklistMutation({
- *   variables: {
- *      id: // value for 'id'
- *      relatedItemIds: // value for 'relatedItemIds'
- *   },
- * });
- */
-export function useAddItemToUserBooklistMutation(baseOptions?: Apollo.MutationHookOptions<AddItemToUserBooklistMutation, AddItemToUserBooklistMutationVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useMutation<AddItemToUserBooklistMutation, AddItemToUserBooklistMutationVariables>(AddItemToUserBooklistDocument, options);
-      }
-export type AddItemToUserBooklistMutationHookResult = ReturnType<typeof useAddItemToUserBooklistMutation>;
-export type AddItemToUserBooklistMutationResult = Apollo.MutationResult<AddItemToUserBooklistMutation>;
-export type AddItemToUserBooklistMutationOptions = Apollo.BaseMutationOptions<AddItemToUserBooklistMutation, AddItemToUserBooklistMutationVariables>;
 export const AddItemToCollaborativeBooklistDocument = gql`
     mutation AddItemToCollaborativeBooklist($id: ID!, $itemId: ID!, $comment: String) {
   addItemToNewsPost(id: $id, itemId: $itemId, comment: $comment) {
@@ -1725,6 +1809,47 @@ export function useAddItemToCollaborativeBooklistMutation(baseOptions?: Apollo.M
 export type AddItemToCollaborativeBooklistMutationHookResult = ReturnType<typeof useAddItemToCollaborativeBooklistMutation>;
 export type AddItemToCollaborativeBooklistMutationResult = Apollo.MutationResult<AddItemToCollaborativeBooklistMutation>;
 export type AddItemToCollaborativeBooklistMutationOptions = Apollo.BaseMutationOptions<AddItemToCollaborativeBooklistMutation, AddItemToCollaborativeBooklistMutationVariables>;
+export const GeocodeAddressLocationDocument = gql`
+    query GeocodeAddressLocation($address: String!) {
+  geocodeAddress(address: $address) {
+    latitude
+    longitude
+  }
+}
+    `;
+
+/**
+ * __useGeocodeAddressLocationQuery__
+ *
+ * To run a query within a React component, call `useGeocodeAddressLocationQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGeocodeAddressLocationQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGeocodeAddressLocationQuery({
+ *   variables: {
+ *      address: // value for 'address'
+ *   },
+ * });
+ */
+export function useGeocodeAddressLocationQuery(baseOptions: Apollo.QueryHookOptions<GeocodeAddressLocationQuery, GeocodeAddressLocationQueryVariables> & ({ variables: GeocodeAddressLocationQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<GeocodeAddressLocationQuery, GeocodeAddressLocationQueryVariables>(GeocodeAddressLocationDocument, options);
+      }
+export function useGeocodeAddressLocationLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<GeocodeAddressLocationQuery, GeocodeAddressLocationQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<GeocodeAddressLocationQuery, GeocodeAddressLocationQueryVariables>(GeocodeAddressLocationDocument, options);
+        }
+export function useGeocodeAddressLocationSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GeocodeAddressLocationQuery, GeocodeAddressLocationQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<GeocodeAddressLocationQuery, GeocodeAddressLocationQueryVariables>(GeocodeAddressLocationDocument, options);
+        }
+export type GeocodeAddressLocationQueryHookResult = ReturnType<typeof useGeocodeAddressLocationQuery>;
+export type GeocodeAddressLocationLazyQueryHookResult = ReturnType<typeof useGeocodeAddressLocationLazyQuery>;
+export type GeocodeAddressLocationSuspenseQueryHookResult = ReturnType<typeof useGeocodeAddressLocationSuspenseQuery>;
+export type GeocodeAddressLocationQueryResult = Apollo.QueryResult<GeocodeAddressLocationQuery, GeocodeAddressLocationQueryVariables>;
 export const RecentItemsWithoutClassificationsDocument = gql`
     query RecentItemsWithoutClassifications($limit: Int) {
   recentItemsWithoutClassifications(limit: $limit) {
@@ -2015,6 +2140,47 @@ export function useApproveContentRatingMutation(baseOptions?: Apollo.MutationHoo
 export type ApproveContentRatingMutationHookResult = ReturnType<typeof useApproveContentRatingMutation>;
 export type ApproveContentRatingMutationResult = Apollo.MutationResult<ApproveContentRatingMutation>;
 export type ApproveContentRatingMutationOptions = Apollo.BaseMutationOptions<ApproveContentRatingMutation, ApproveContentRatingMutationVariables>;
+export const ExchangePointNameDocument = gql`
+    query ExchangePointName($userId: ID!) {
+  user(id: $userId) {
+    id
+    nickname
+  }
+}
+    `;
+
+/**
+ * __useExchangePointNameQuery__
+ *
+ * To run a query within a React component, call `useExchangePointNameQuery` and pass it any options that fit your needs.
+ * When your component renders, `useExchangePointNameQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useExchangePointNameQuery({
+ *   variables: {
+ *      userId: // value for 'userId'
+ *   },
+ * });
+ */
+export function useExchangePointNameQuery(baseOptions: Apollo.QueryHookOptions<ExchangePointNameQuery, ExchangePointNameQueryVariables> & ({ variables: ExchangePointNameQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<ExchangePointNameQuery, ExchangePointNameQueryVariables>(ExchangePointNameDocument, options);
+      }
+export function useExchangePointNameLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<ExchangePointNameQuery, ExchangePointNameQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<ExchangePointNameQuery, ExchangePointNameQueryVariables>(ExchangePointNameDocument, options);
+        }
+export function useExchangePointNameSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<ExchangePointNameQuery, ExchangePointNameQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<ExchangePointNameQuery, ExchangePointNameQueryVariables>(ExchangePointNameDocument, options);
+        }
+export type ExchangePointNameQueryHookResult = ReturnType<typeof useExchangePointNameQuery>;
+export type ExchangePointNameLazyQueryHookResult = ReturnType<typeof useExchangePointNameLazyQuery>;
+export type ExchangePointNameSuspenseQueryHookResult = ReturnType<typeof useExchangePointNameSuspenseQuery>;
+export type ExchangePointNameQueryResult = Apollo.QueryResult<ExchangePointNameQuery, ExchangePointNameQueryVariables>;
 export const AddItemCommentDocument = gql`
     mutation AddItemComment($itemId: ID!, $content: String!) {
   addItemComment(itemId: $itemId, content: $content)
@@ -2109,6 +2275,7 @@ export const ItemNewsRelatedPostsDocument = gql`
     id
     title
     createdAt
+    updatedAt
     images
     tags
   }
@@ -2251,6 +2418,93 @@ export function useContactHolderMutation(baseOptions?: Apollo.MutationHookOption
 export type ContactHolderMutationHookResult = ReturnType<typeof useContactHolderMutation>;
 export type ContactHolderMutationResult = Apollo.MutationResult<ContactHolderMutation>;
 export type ContactHolderMutationOptions = Apollo.BaseMutationOptions<ContactHolderMutation, ContactHolderMutationVariables>;
+export const MyRequestsDocument = gql`
+    query MyRequests($userId: ID!) {
+  transactionsByUser(userId: $userId) {
+    id
+    requestor {
+      id
+    }
+  }
+}
+    `;
+
+/**
+ * __useMyRequestsQuery__
+ *
+ * To run a query within a React component, call `useMyRequestsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useMyRequestsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useMyRequestsQuery({
+ *   variables: {
+ *      userId: // value for 'userId'
+ *   },
+ * });
+ */
+export function useMyRequestsQuery(baseOptions: Apollo.QueryHookOptions<MyRequestsQuery, MyRequestsQueryVariables> & ({ variables: MyRequestsQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<MyRequestsQuery, MyRequestsQueryVariables>(MyRequestsDocument, options);
+      }
+export function useMyRequestsLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<MyRequestsQuery, MyRequestsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<MyRequestsQuery, MyRequestsQueryVariables>(MyRequestsDocument, options);
+        }
+export function useMyRequestsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<MyRequestsQuery, MyRequestsQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<MyRequestsQuery, MyRequestsQueryVariables>(MyRequestsDocument, options);
+        }
+export type MyRequestsQueryHookResult = ReturnType<typeof useMyRequestsQuery>;
+export type MyRequestsLazyQueryHookResult = ReturnType<typeof useMyRequestsLazyQuery>;
+export type MyRequestsSuspenseQueryHookResult = ReturnType<typeof useMyRequestsSuspenseQuery>;
+export type MyRequestsQueryResult = Apollo.QueryResult<MyRequestsQuery, MyRequestsQueryVariables>;
+export const CreateTransactionDocument = gql`
+    mutation CreateTransaction($itemId: ID!, $location: TransactionLocation!, $locationIndex: Int, $details: String) {
+  createTransaction(
+    itemId: $itemId
+    location: $location
+    locationIndex: $locationIndex
+    details: $details
+  ) {
+    id
+    status
+    createdAt
+    updatedAt
+  }
+}
+    `;
+export type CreateTransactionMutationFn = Apollo.MutationFunction<CreateTransactionMutation, CreateTransactionMutationVariables>;
+
+/**
+ * __useCreateTransactionMutation__
+ *
+ * To run a mutation, you first call `useCreateTransactionMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useCreateTransactionMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [createTransactionMutation, { data, loading, error }] = useCreateTransactionMutation({
+ *   variables: {
+ *      itemId: // value for 'itemId'
+ *      location: // value for 'location'
+ *      locationIndex: // value for 'locationIndex'
+ *      details: // value for 'details'
+ *   },
+ * });
+ */
+export function useCreateTransactionMutation(baseOptions?: Apollo.MutationHookOptions<CreateTransactionMutation, CreateTransactionMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<CreateTransactionMutation, CreateTransactionMutationVariables>(CreateTransactionDocument, options);
+      }
+export type CreateTransactionMutationHookResult = ReturnType<typeof useCreateTransactionMutation>;
+export type CreateTransactionMutationResult = Apollo.MutationResult<CreateTransactionMutation>;
+export type CreateTransactionMutationOptions = Apollo.BaseMutationOptions<CreateTransactionMutation, CreateTransactionMutationVariables>;
 export const CreateQuickTransactionDocument = gql`
     mutation CreateQuickTransaction($itemId: ID!, $details: String!) {
   createQuickTransaction(itemId: $itemId, details: $details) {
@@ -2533,6 +2787,117 @@ export type ItemTransactionsQueryHookResult = ReturnType<typeof useItemTransacti
 export type ItemTransactionsLazyQueryHookResult = ReturnType<typeof useItemTransactionsLazyQuery>;
 export type ItemTransactionsSuspenseQueryHookResult = ReturnType<typeof useItemTransactionsSuspenseQuery>;
 export type ItemTransactionsQueryResult = Apollo.QueryResult<ItemTransactionsQuery, ItemTransactionsQueryVariables>;
+export const IncompleteRequestsByItemDocument = gql`
+    query IncompleteRequestsByItem($itemId: ID!, $limit: Int, $offset: Int) {
+  incompleteRequestsByItem(itemId: $itemId, limit: $limit, offset: $offset) {
+    totalCount
+    requests {
+      id
+      requestorName
+      requestorEmail
+      createdAt
+      updatedAt
+    }
+  }
+}
+    `;
+
+/**
+ * __useIncompleteRequestsByItemQuery__
+ *
+ * To run a query within a React component, call `useIncompleteRequestsByItemQuery` and pass it any options that fit your needs.
+ * When your component renders, `useIncompleteRequestsByItemQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useIncompleteRequestsByItemQuery({
+ *   variables: {
+ *      itemId: // value for 'itemId'
+ *      limit: // value for 'limit'
+ *      offset: // value for 'offset'
+ *   },
+ * });
+ */
+export function useIncompleteRequestsByItemQuery(baseOptions: Apollo.QueryHookOptions<IncompleteRequestsByItemQuery, IncompleteRequestsByItemQueryVariables> & ({ variables: IncompleteRequestsByItemQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<IncompleteRequestsByItemQuery, IncompleteRequestsByItemQueryVariables>(IncompleteRequestsByItemDocument, options);
+      }
+export function useIncompleteRequestsByItemLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<IncompleteRequestsByItemQuery, IncompleteRequestsByItemQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<IncompleteRequestsByItemQuery, IncompleteRequestsByItemQueryVariables>(IncompleteRequestsByItemDocument, options);
+        }
+export function useIncompleteRequestsByItemSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<IncompleteRequestsByItemQuery, IncompleteRequestsByItemQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<IncompleteRequestsByItemQuery, IncompleteRequestsByItemQueryVariables>(IncompleteRequestsByItemDocument, options);
+        }
+export type IncompleteRequestsByItemQueryHookResult = ReturnType<typeof useIncompleteRequestsByItemQuery>;
+export type IncompleteRequestsByItemLazyQueryHookResult = ReturnType<typeof useIncompleteRequestsByItemLazyQuery>;
+export type IncompleteRequestsByItemSuspenseQueryHookResult = ReturnType<typeof useIncompleteRequestsByItemSuspenseQuery>;
+export type IncompleteRequestsByItemQueryResult = Apollo.QueryResult<IncompleteRequestsByItemQuery, IncompleteRequestsByItemQueryVariables>;
+export const DeleteIncompleteRequestDocument = gql`
+    mutation DeleteIncompleteRequest($id: ID!) {
+  deleteIncompleteRequest(id: $id)
+}
+    `;
+export type DeleteIncompleteRequestMutationFn = Apollo.MutationFunction<DeleteIncompleteRequestMutation, DeleteIncompleteRequestMutationVariables>;
+
+/**
+ * __useDeleteIncompleteRequestMutation__
+ *
+ * To run a mutation, you first call `useDeleteIncompleteRequestMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useDeleteIncompleteRequestMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [deleteIncompleteRequestMutation, { data, loading, error }] = useDeleteIncompleteRequestMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useDeleteIncompleteRequestMutation(baseOptions?: Apollo.MutationHookOptions<DeleteIncompleteRequestMutation, DeleteIncompleteRequestMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<DeleteIncompleteRequestMutation, DeleteIncompleteRequestMutationVariables>(DeleteIncompleteRequestDocument, options);
+      }
+export type DeleteIncompleteRequestMutationHookResult = ReturnType<typeof useDeleteIncompleteRequestMutation>;
+export type DeleteIncompleteRequestMutationResult = Apollo.MutationResult<DeleteIncompleteRequestMutation>;
+export type DeleteIncompleteRequestMutationOptions = Apollo.BaseMutationOptions<DeleteIncompleteRequestMutation, DeleteIncompleteRequestMutationVariables>;
+export const DeleteIncompleteRequestsDocument = gql`
+    mutation DeleteIncompleteRequests($ids: [ID!]!) {
+  deleteIncompleteRequests(ids: $ids)
+}
+    `;
+export type DeleteIncompleteRequestsMutationFn = Apollo.MutationFunction<DeleteIncompleteRequestsMutation, DeleteIncompleteRequestsMutationVariables>;
+
+/**
+ * __useDeleteIncompleteRequestsMutation__
+ *
+ * To run a mutation, you first call `useDeleteIncompleteRequestsMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useDeleteIncompleteRequestsMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [deleteIncompleteRequestsMutation, { data, loading, error }] = useDeleteIncompleteRequestsMutation({
+ *   variables: {
+ *      ids: // value for 'ids'
+ *   },
+ * });
+ */
+export function useDeleteIncompleteRequestsMutation(baseOptions?: Apollo.MutationHookOptions<DeleteIncompleteRequestsMutation, DeleteIncompleteRequestsMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<DeleteIncompleteRequestsMutation, DeleteIncompleteRequestsMutationVariables>(DeleteIncompleteRequestsDocument, options);
+      }
+export type DeleteIncompleteRequestsMutationHookResult = ReturnType<typeof useDeleteIncompleteRequestsMutation>;
+export type DeleteIncompleteRequestsMutationResult = Apollo.MutationResult<DeleteIncompleteRequestsMutation>;
+export type DeleteIncompleteRequestsMutationOptions = Apollo.BaseMutationOptions<DeleteIncompleteRequestsMutation, DeleteIncompleteRequestsMutationVariables>;
 export const CreateItemDocument = gql`
     mutation CreateItem($name: String!, $category: [String!]!, $condition: ItemCondition!, $description: String, $images: [String!], $language: Language!, $publishedYear: Int, $status: ItemStatus!, $deposit: Int, $contentRating: Int) {
   createItem(
@@ -3132,6 +3497,45 @@ export type NewsRecentPostsQueryHookResult = ReturnType<typeof useNewsRecentPost
 export type NewsRecentPostsLazyQueryHookResult = ReturnType<typeof useNewsRecentPostsLazyQuery>;
 export type NewsRecentPostsSuspenseQueryHookResult = ReturnType<typeof useNewsRecentPostsSuspenseQuery>;
 export type NewsRecentPostsQueryResult = Apollo.QueryResult<NewsRecentPostsQuery, NewsRecentPostsQueryVariables>;
+export const SaveMeetingAddressDocument = gql`
+    mutation SaveMeetingAddress($address: String) {
+  updateUser(address: $address) {
+    id
+    address
+    location {
+      latitude
+      longitude
+      geohash
+    }
+  }
+}
+    `;
+export type SaveMeetingAddressMutationFn = Apollo.MutationFunction<SaveMeetingAddressMutation, SaveMeetingAddressMutationVariables>;
+
+/**
+ * __useSaveMeetingAddressMutation__
+ *
+ * To run a mutation, you first call `useSaveMeetingAddressMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useSaveMeetingAddressMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [saveMeetingAddressMutation, { data, loading, error }] = useSaveMeetingAddressMutation({
+ *   variables: {
+ *      address: // value for 'address'
+ *   },
+ * });
+ */
+export function useSaveMeetingAddressMutation(baseOptions?: Apollo.MutationHookOptions<SaveMeetingAddressMutation, SaveMeetingAddressMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<SaveMeetingAddressMutation, SaveMeetingAddressMutationVariables>(SaveMeetingAddressDocument, options);
+      }
+export type SaveMeetingAddressMutationHookResult = ReturnType<typeof useSaveMeetingAddressMutation>;
+export type SaveMeetingAddressMutationResult = Apollo.MutationResult<SaveMeetingAddressMutation>;
+export type SaveMeetingAddressMutationOptions = Apollo.BaseMutationOptions<SaveMeetingAddressMutation, SaveMeetingAddressMutationVariables>;
 export const GetTransactionDocument = gql`
     query GetTransaction($id: ID!) {
   transaction(id: $id) {
@@ -3139,6 +3543,7 @@ export const GetTransactionDocument = gql`
     status
     createdAt
     updatedAt
+    expireAt
     item {
       id
       name
@@ -3420,92 +3825,6 @@ export type ItemsByUserQueryHookResult = ReturnType<typeof useItemsByUserQuery>;
 export type ItemsByUserLazyQueryHookResult = ReturnType<typeof useItemsByUserLazyQuery>;
 export type ItemsByUserSuspenseQueryHookResult = ReturnType<typeof useItemsByUserSuspenseQuery>;
 export type ItemsByUserQueryResult = Apollo.QueryResult<ItemsByUserQuery, ItemsByUserQueryVariables>;
-export const TotalItemsByUserDocument = gql`
-    query TotalItemsByUser($userId: ID!, $category: [String!], $isExchangePointItem: Boolean) {
-  totalItemsCountByUser(
-    userId: $userId
-    category: $category
-    isExchangePointItem: $isExchangePointItem
-  )
-}
-    `;
-
-/**
- * __useTotalItemsByUserQuery__
- *
- * To run a query within a React component, call `useTotalItemsByUserQuery` and pass it any options that fit your needs.
- * When your component renders, `useTotalItemsByUserQuery` returns an object from Apollo Client that contains loading, error, and data properties
- * you can use to render your UI.
- *
- * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
- *
- * @example
- * const { data, loading, error } = useTotalItemsByUserQuery({
- *   variables: {
- *      userId: // value for 'userId'
- *      category: // value for 'category'
- *      isExchangePointItem: // value for 'isExchangePointItem'
- *   },
- * });
- */
-export function useTotalItemsByUserQuery(baseOptions: Apollo.QueryHookOptions<TotalItemsByUserQuery, TotalItemsByUserQueryVariables> & ({ variables: TotalItemsByUserQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useQuery<TotalItemsByUserQuery, TotalItemsByUserQueryVariables>(TotalItemsByUserDocument, options);
-      }
-export function useTotalItemsByUserLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<TotalItemsByUserQuery, TotalItemsByUserQueryVariables>) {
-          const options = {...defaultOptions, ...baseOptions}
-          return Apollo.useLazyQuery<TotalItemsByUserQuery, TotalItemsByUserQueryVariables>(TotalItemsByUserDocument, options);
-        }
-export function useTotalItemsByUserSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<TotalItemsByUserQuery, TotalItemsByUserQueryVariables>) {
-          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
-          return Apollo.useSuspenseQuery<TotalItemsByUserQuery, TotalItemsByUserQueryVariables>(TotalItemsByUserDocument, options);
-        }
-export type TotalItemsByUserQueryHookResult = ReturnType<typeof useTotalItemsByUserQuery>;
-export type TotalItemsByUserLazyQueryHookResult = ReturnType<typeof useTotalItemsByUserLazyQuery>;
-export type TotalItemsByUserSuspenseQueryHookResult = ReturnType<typeof useTotalItemsByUserSuspenseQuery>;
-export type TotalItemsByUserQueryResult = Apollo.QueryResult<TotalItemsByUserQuery, TotalItemsByUserQueryVariables>;
-export const GeocodeAddressDocument = gql`
-    query GeocodeAddress($address: String!) {
-  geocodeAddress(address: $address) {
-    latitude
-    longitude
-    geohash
-  }
-}
-    `;
-
-/**
- * __useGeocodeAddressQuery__
- *
- * To run a query within a React component, call `useGeocodeAddressQuery` and pass it any options that fit your needs.
- * When your component renders, `useGeocodeAddressQuery` returns an object from Apollo Client that contains loading, error, and data properties
- * you can use to render your UI.
- *
- * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
- *
- * @example
- * const { data, loading, error } = useGeocodeAddressQuery({
- *   variables: {
- *      address: // value for 'address'
- *   },
- * });
- */
-export function useGeocodeAddressQuery(baseOptions: Apollo.QueryHookOptions<GeocodeAddressQuery, GeocodeAddressQueryVariables> & ({ variables: GeocodeAddressQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useQuery<GeocodeAddressQuery, GeocodeAddressQueryVariables>(GeocodeAddressDocument, options);
-      }
-export function useGeocodeAddressLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<GeocodeAddressQuery, GeocodeAddressQueryVariables>) {
-          const options = {...defaultOptions, ...baseOptions}
-          return Apollo.useLazyQuery<GeocodeAddressQuery, GeocodeAddressQueryVariables>(GeocodeAddressDocument, options);
-        }
-export function useGeocodeAddressSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GeocodeAddressQuery, GeocodeAddressQueryVariables>) {
-          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
-          return Apollo.useSuspenseQuery<GeocodeAddressQuery, GeocodeAddressQueryVariables>(GeocodeAddressDocument, options);
-        }
-export type GeocodeAddressQueryHookResult = ReturnType<typeof useGeocodeAddressQuery>;
-export type GeocodeAddressLazyQueryHookResult = ReturnType<typeof useGeocodeAddressLazyQuery>;
-export type GeocodeAddressSuspenseQueryHookResult = ReturnType<typeof useGeocodeAddressSuspenseQuery>;
-export type GeocodeAddressQueryResult = Apollo.QueryResult<GeocodeAddressQuery, GeocodeAddressQueryVariables>;
 export const UserDocument = gql`
     query User($userId: ID!) {
   user(id: $userId) {
@@ -3794,6 +4113,44 @@ export type GetOnLoanItemsByHolderQueryHookResult = ReturnType<typeof useGetOnLo
 export type GetOnLoanItemsByHolderLazyQueryHookResult = ReturnType<typeof useGetOnLoanItemsByHolderLazyQuery>;
 export type GetOnLoanItemsByHolderSuspenseQueryHookResult = ReturnType<typeof useGetOnLoanItemsByHolderSuspenseQuery>;
 export type GetOnLoanItemsByHolderQueryResult = Apollo.QueryResult<GetOnLoanItemsByHolderQuery, GetOnLoanItemsByHolderQueryVariables>;
+export const TotalItemsCountOnLoanByHolderDocument = gql`
+    query TotalItemsCountOnLoanByHolder($userId: ID!) {
+  totalItemsCountOnLoanByHolder(userId: $userId)
+}
+    `;
+
+/**
+ * __useTotalItemsCountOnLoanByHolderQuery__
+ *
+ * To run a query within a React component, call `useTotalItemsCountOnLoanByHolderQuery` and pass it any options that fit your needs.
+ * When your component renders, `useTotalItemsCountOnLoanByHolderQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useTotalItemsCountOnLoanByHolderQuery({
+ *   variables: {
+ *      userId: // value for 'userId'
+ *   },
+ * });
+ */
+export function useTotalItemsCountOnLoanByHolderQuery(baseOptions: Apollo.QueryHookOptions<TotalItemsCountOnLoanByHolderQuery, TotalItemsCountOnLoanByHolderQueryVariables> & ({ variables: TotalItemsCountOnLoanByHolderQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<TotalItemsCountOnLoanByHolderQuery, TotalItemsCountOnLoanByHolderQueryVariables>(TotalItemsCountOnLoanByHolderDocument, options);
+      }
+export function useTotalItemsCountOnLoanByHolderLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<TotalItemsCountOnLoanByHolderQuery, TotalItemsCountOnLoanByHolderQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<TotalItemsCountOnLoanByHolderQuery, TotalItemsCountOnLoanByHolderQueryVariables>(TotalItemsCountOnLoanByHolderDocument, options);
+        }
+export function useTotalItemsCountOnLoanByHolderSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<TotalItemsCountOnLoanByHolderQuery, TotalItemsCountOnLoanByHolderQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<TotalItemsCountOnLoanByHolderQuery, TotalItemsCountOnLoanByHolderQueryVariables>(TotalItemsCountOnLoanByHolderDocument, options);
+        }
+export type TotalItemsCountOnLoanByHolderQueryHookResult = ReturnType<typeof useTotalItemsCountOnLoanByHolderQuery>;
+export type TotalItemsCountOnLoanByHolderLazyQueryHookResult = ReturnType<typeof useTotalItemsCountOnLoanByHolderLazyQuery>;
+export type TotalItemsCountOnLoanByHolderSuspenseQueryHookResult = ReturnType<typeof useTotalItemsCountOnLoanByHolderSuspenseQuery>;
+export type TotalItemsCountOnLoanByHolderQueryResult = Apollo.QueryResult<TotalItemsCountOnLoanByHolderQuery, TotalItemsCountOnLoanByHolderQueryVariables>;
 export const GetUserDocument = gql`
     query GetUser($id: ID!) {
   user(id: $id) {
@@ -4103,6 +4460,8 @@ export const ItemsByLocationDocument = gql`
     publishedYear
     language
     createdAt
+    contentRating
+    ownerId
   }
 }
     `;
@@ -4234,8 +4593,13 @@ export type DefaultCategoriesLazyQueryHookResult = ReturnType<typeof useDefaultC
 export type DefaultCategoriesSuspenseQueryHookResult = ReturnType<typeof useDefaultCategoriesSuspenseQuery>;
 export type DefaultCategoriesQueryResult = Apollo.QueryResult<DefaultCategoriesQuery, DefaultCategoriesQueryVariables>;
 export const RecentAddedItemsDocument = gql`
-    query RecentAddedItems($limit: Int, $offset: Int, $category: [String!]) {
-  recentAddedItems(limit: $limit, offset: $offset, category: $category) {
+    query RecentAddedItems($limit: Int, $offset: Int, $category: [String!], $status: ItemStatus) {
+  recentAddedItems(
+    limit: $limit
+    offset: $offset
+    category: $category
+    status: $status
+  ) {
     id
     name
     description
@@ -4265,6 +4629,7 @@ export const RecentAddedItemsDocument = gql`
  *      limit: // value for 'limit'
  *      offset: // value for 'offset'
  *      category: // value for 'category'
+ *      status: // value for 'status'
  *   },
  * });
  */
@@ -4284,44 +4649,45 @@ export type RecentAddedItemsQueryHookResult = ReturnType<typeof useRecentAddedIt
 export type RecentAddedItemsLazyQueryHookResult = ReturnType<typeof useRecentAddedItemsLazyQuery>;
 export type RecentAddedItemsSuspenseQueryHookResult = ReturnType<typeof useRecentAddedItemsSuspenseQuery>;
 export type RecentAddedItemsQueryResult = Apollo.QueryResult<RecentAddedItemsQuery, RecentAddedItemsQueryVariables>;
-export const TotalItemsCountDocument = gql`
-    query TotalItemsCount($classifications: [String!]) {
-  totalItemsCount(classifications: $classifications)
+export const TotalRecentAddedItemsCountDocument = gql`
+    query TotalRecentAddedItemsCount($category: [String!], $status: ItemStatus) {
+  totalRecentAddedItemsCount(category: $category, status: $status)
 }
     `;
 
 /**
- * __useTotalItemsCountQuery__
+ * __useTotalRecentAddedItemsCountQuery__
  *
- * To run a query within a React component, call `useTotalItemsCountQuery` and pass it any options that fit your needs.
- * When your component renders, `useTotalItemsCountQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * To run a query within a React component, call `useTotalRecentAddedItemsCountQuery` and pass it any options that fit your needs.
+ * When your component renders, `useTotalRecentAddedItemsCountQuery` returns an object from Apollo Client that contains loading, error, and data properties
  * you can use to render your UI.
  *
  * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
  *
  * @example
- * const { data, loading, error } = useTotalItemsCountQuery({
+ * const { data, loading, error } = useTotalRecentAddedItemsCountQuery({
  *   variables: {
- *      classifications: // value for 'classifications'
+ *      category: // value for 'category'
+ *      status: // value for 'status'
  *   },
  * });
  */
-export function useTotalItemsCountQuery(baseOptions?: Apollo.QueryHookOptions<TotalItemsCountQuery, TotalItemsCountQueryVariables>) {
+export function useTotalRecentAddedItemsCountQuery(baseOptions?: Apollo.QueryHookOptions<TotalRecentAddedItemsCountQuery, TotalRecentAddedItemsCountQueryVariables>) {
         const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useQuery<TotalItemsCountQuery, TotalItemsCountQueryVariables>(TotalItemsCountDocument, options);
+        return Apollo.useQuery<TotalRecentAddedItemsCountQuery, TotalRecentAddedItemsCountQueryVariables>(TotalRecentAddedItemsCountDocument, options);
       }
-export function useTotalItemsCountLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<TotalItemsCountQuery, TotalItemsCountQueryVariables>) {
+export function useTotalRecentAddedItemsCountLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<TotalRecentAddedItemsCountQuery, TotalRecentAddedItemsCountQueryVariables>) {
           const options = {...defaultOptions, ...baseOptions}
-          return Apollo.useLazyQuery<TotalItemsCountQuery, TotalItemsCountQueryVariables>(TotalItemsCountDocument, options);
+          return Apollo.useLazyQuery<TotalRecentAddedItemsCountQuery, TotalRecentAddedItemsCountQueryVariables>(TotalRecentAddedItemsCountDocument, options);
         }
-export function useTotalItemsCountSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<TotalItemsCountQuery, TotalItemsCountQueryVariables>) {
+export function useTotalRecentAddedItemsCountSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<TotalRecentAddedItemsCountQuery, TotalRecentAddedItemsCountQueryVariables>) {
           const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
-          return Apollo.useSuspenseQuery<TotalItemsCountQuery, TotalItemsCountQueryVariables>(TotalItemsCountDocument, options);
+          return Apollo.useSuspenseQuery<TotalRecentAddedItemsCountQuery, TotalRecentAddedItemsCountQueryVariables>(TotalRecentAddedItemsCountDocument, options);
         }
-export type TotalItemsCountQueryHookResult = ReturnType<typeof useTotalItemsCountQuery>;
-export type TotalItemsCountLazyQueryHookResult = ReturnType<typeof useTotalItemsCountLazyQuery>;
-export type TotalItemsCountSuspenseQueryHookResult = ReturnType<typeof useTotalItemsCountSuspenseQuery>;
-export type TotalItemsCountQueryResult = Apollo.QueryResult<TotalItemsCountQuery, TotalItemsCountQueryVariables>;
+export type TotalRecentAddedItemsCountQueryHookResult = ReturnType<typeof useTotalRecentAddedItemsCountQuery>;
+export type TotalRecentAddedItemsCountLazyQueryHookResult = ReturnType<typeof useTotalRecentAddedItemsCountLazyQuery>;
+export type TotalRecentAddedItemsCountSuspenseQueryHookResult = ReturnType<typeof useTotalRecentAddedItemsCountSuspenseQuery>;
+export type TotalRecentAddedItemsCountQueryResult = Apollo.QueryResult<TotalRecentAddedItemsCountQuery, TotalRecentAddedItemsCountQueryVariables>;
 export const GetHostConfigDocument = gql`
     query GetHostConfig {
   hostConfig {
@@ -4454,6 +4820,44 @@ export type GetOnLoanItemsByOwnerQueryHookResult = ReturnType<typeof useGetOnLoa
 export type GetOnLoanItemsByOwnerLazyQueryHookResult = ReturnType<typeof useGetOnLoanItemsByOwnerLazyQuery>;
 export type GetOnLoanItemsByOwnerSuspenseQueryHookResult = ReturnType<typeof useGetOnLoanItemsByOwnerSuspenseQuery>;
 export type GetOnLoanItemsByOwnerQueryResult = Apollo.QueryResult<GetOnLoanItemsByOwnerQuery, GetOnLoanItemsByOwnerQueryVariables>;
+export const TotalItemsCountOnLoanByOwnerDocument = gql`
+    query TotalItemsCountOnLoanByOwner($userId: ID!) {
+  totalItemsCountOnLoanByOwner(userId: $userId)
+}
+    `;
+
+/**
+ * __useTotalItemsCountOnLoanByOwnerQuery__
+ *
+ * To run a query within a React component, call `useTotalItemsCountOnLoanByOwnerQuery` and pass it any options that fit your needs.
+ * When your component renders, `useTotalItemsCountOnLoanByOwnerQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useTotalItemsCountOnLoanByOwnerQuery({
+ *   variables: {
+ *      userId: // value for 'userId'
+ *   },
+ * });
+ */
+export function useTotalItemsCountOnLoanByOwnerQuery(baseOptions: Apollo.QueryHookOptions<TotalItemsCountOnLoanByOwnerQuery, TotalItemsCountOnLoanByOwnerQueryVariables> & ({ variables: TotalItemsCountOnLoanByOwnerQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<TotalItemsCountOnLoanByOwnerQuery, TotalItemsCountOnLoanByOwnerQueryVariables>(TotalItemsCountOnLoanByOwnerDocument, options);
+      }
+export function useTotalItemsCountOnLoanByOwnerLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<TotalItemsCountOnLoanByOwnerQuery, TotalItemsCountOnLoanByOwnerQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<TotalItemsCountOnLoanByOwnerQuery, TotalItemsCountOnLoanByOwnerQueryVariables>(TotalItemsCountOnLoanByOwnerDocument, options);
+        }
+export function useTotalItemsCountOnLoanByOwnerSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<TotalItemsCountOnLoanByOwnerQuery, TotalItemsCountOnLoanByOwnerQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<TotalItemsCountOnLoanByOwnerQuery, TotalItemsCountOnLoanByOwnerQueryVariables>(TotalItemsCountOnLoanByOwnerDocument, options);
+        }
+export type TotalItemsCountOnLoanByOwnerQueryHookResult = ReturnType<typeof useTotalItemsCountOnLoanByOwnerQuery>;
+export type TotalItemsCountOnLoanByOwnerLazyQueryHookResult = ReturnType<typeof useTotalItemsCountOnLoanByOwnerLazyQuery>;
+export type TotalItemsCountOnLoanByOwnerSuspenseQueryHookResult = ReturnType<typeof useTotalItemsCountOnLoanByOwnerSuspenseQuery>;
+export type TotalItemsCountOnLoanByOwnerQueryResult = Apollo.QueryResult<TotalItemsCountOnLoanByOwnerQuery, TotalItemsCountOnLoanByOwnerQueryVariables>;
 export const GetUserTransactionsDocument = gql`
     query GetUserTransactions($userId: ID!) {
   transactionsByUser(userId: $userId) {
@@ -4461,6 +4865,7 @@ export const GetUserTransactionsDocument = gql`
     status
     createdAt
     updatedAt
+    expireAt
     item {
       id
       name
@@ -4520,6 +4925,7 @@ export const GetUserOpenTransactionsDocument = gql`
     status
     createdAt
     updatedAt
+    expireAt
     item {
       id
       name
