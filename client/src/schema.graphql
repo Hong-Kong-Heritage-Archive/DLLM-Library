@@ -85,8 +85,15 @@ type HostConfig {
   splashScreenImageUrl: String
   splashScreenText: String
   itemShareMessageTemplates: [String!]!
+  requestEmailTemplate: RequestEmailTemplate!
   itemIndexJsonUrl: String
   itemIndexLastBuildTime: Date
+}
+
+type RequestEmailTemplate {
+  type: String!
+  subject: String!
+  content: String!
 }
 
 enum RecommendationType {
@@ -660,4 +667,11 @@ input HostConfigInput {
   splashScreenImageUrl: String
   splashScreenText: String!
   itemShareMessageTemplates: [String!]!
+  requestEmailTemplate: RequestEmailTemplateInput
+}
+
+input RequestEmailTemplateInput {
+  type: String = "borrow"
+  subject: String!
+  content: String!
 }

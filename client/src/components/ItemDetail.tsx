@@ -2337,6 +2337,7 @@ const ItemDetail: React.FC<ItemDetailProps> = ({
         holder={holderData?.user || null}
         requestor={user || null}
         chatLink={hostConfig?.chatLink}
+        requestEmailTemplate={hostConfig?.requestEmailTemplate}
         notice={requestNotice}
         sent={requestSent}
         onDone={handleCloseRequestDialog}

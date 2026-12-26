@@ -252,7 +252,7 @@ const NewsForm: React.FC<NewsFormProps> = ({
       } else if (relatedItem) {
         // Create mode with pre-populated item
         setTitle(
-          t("news.newsAboutItem", "News about {{itemName}}", {
+          t("admin.newsAboutItem", "News about {{itemName}}", {
             itemName: relatedItem.name,
           }),
         );
@@ -356,7 +356,7 @@ const NewsForm: React.FC<NewsFormProps> = ({
 
         if (!file.type.startsWith("image/")) {
           setFormError(
-            t("news.fileNotImage", "{{fileName}} is not an image file", {
+            t("admin.fileNotImage", "{{fileName}} is not an image file", {
               fileName: file.name,
             }),
           );
@@ -365,7 +365,7 @@ const NewsForm: React.FC<NewsFormProps> = ({
 
         if (file.size > 50 * 1024 * 1024) {
           setFormError(
-            t("news.fileTooLarge", "{{fileName}} is too large (max 50MB)", {
+            t("admin.fileTooLarge", "{{fileName}} is too large (max 50MB)", {
               fileName: file.name,
             }),
           );
@@ -405,7 +405,7 @@ const NewsForm: React.FC<NewsFormProps> = ({
     } catch (error) {
       console.error("Image processing error:", error);
       setFormError(
-        t("news.imageProcessingError", "Image processing error: {{error}}", {
+        t("admin.imageProcessingError", "Image processing error: {{error}}", {
           error: String(error),
         }),
       );
@@ -449,12 +449,12 @@ const NewsForm: React.FC<NewsFormProps> = ({
     event.preventDefault();
 
     if (!title.trim()) {
-      setFormError(t("news.titleRequired", "Title is required"));
+      setFormError(t("admin.titleRequired", "Title is required"));
       return;
     }
 
     if (!content.trim()) {
-      setFormError(t("news.contentRequired", "Content is required"));
+      setFormError(t("admin.contentRequired", "Content is required"));
       return;
     }
 
@@ -566,7 +566,7 @@ const NewsForm: React.FC<NewsFormProps> = ({
           const hasChanges = Object.keys(variables).length > 1;
 
           if (!hasChanges) {
-            setFormError(t("news.noChangesDetected", "No changes detected"));
+            setFormError(t("admin.noChangesDetected", "No changes detected"));
             setIsUploading(false);
             return;
           }
@@ -611,8 +611,8 @@ const NewsForm: React.FC<NewsFormProps> = ({
       console.error("Submit error:", err);
       setFormError(
         isEditMode
-          ? t("news.updateError", "Error updating news")
-          : t("news.createError", "Error creating news"),
+          ? t("admin.updateError", "Error updating news")
+          : t("admin.createError", "Error creating news"),
       );
     } finally {
       setIsUploading(false);
@@ -637,8 +637,8 @@ const NewsForm: React.FC<NewsFormProps> = ({
         <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <ArticleIcon />
           {isEditMode
-            ? t("news.editNews", "Edit News")
-            : t("news.createNews", "Create News")}
+            ? t("admin.editNews", "Edit News")
+            : t("admin.createNews", "Create News")}
         </DialogTitle>
 
         <form onSubmit={handleSubmit}>
@@ -657,7 +657,7 @@ const NewsForm: React.FC<NewsFormProps> = ({
                   color="text.secondary"
                   gutterBottom
                 >
-                  {t("news.relatedItems", "Related Items")}:
+                  {t("admin.relatedItems", "Related Items")}:
                 </Typography>
                 <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
                   {relatedItems.map((item) => (
@@ -686,7 +686,7 @@ const NewsForm: React.FC<NewsFormProps> = ({
             )}
 
             <TextField
-              label={t("news.title", "Title")}
+              label={t("admin.title", "Title")}
               fullWidth
               margin="normal"
               required
@@ -708,12 +708,12 @@ const NewsForm: React.FC<NewsFormProps> = ({
                   }
                   disabled={isProcessingImages || isUploading}
                 />
-                {t("news.isCoEdit", "Co-Edit")}
+                {t("admin.isCoEdit", "Co-Edit")}
               </>
             )}
 
             <Select
-              label={t("news.type", "News Type")}
+              label={t("admin.type", "News Type")}
               fullWidth
               value={newsType}
               onChange={(e) => {
@@ -723,16 +723,16 @@ const NewsForm: React.FC<NewsFormProps> = ({
               disabled={isProcessingImages || isUploading || isEditMode}
             >
               <MenuItem value={NewsType.Announcement}>
-                {t("news.announcement", "Announcement")}
+                {t("admin.announcement", "Announcement")}
               </MenuItem>
               <MenuItem value={NewsType.Update}>
-                {t("news.update", "Update")}
+                {t("admin.update", "Update")}
               </MenuItem>
               <MenuItem value={NewsType.Event}>
-                {t("news.event", "Event")}
+                {t("admin.event", "Event")}
               </MenuItem>
               <MenuItem value={NewsType.Topic}>
-                {t("news.topic", "Topic")}
+                {t("admin.topic", "Topic")}
               </MenuItem>
             </Select>
 
@@ -748,16 +748,16 @@ const NewsForm: React.FC<NewsFormProps> = ({
                   <Tab
                     icon={<Visibility />}
                     iconPosition="start"
-                    label={t("news.preview", "Preview")}
+                    label={t("admin.preview", "Preview")}
                   />
                 </Tabs>
               </Box>
 
               <TabPanel value={contentTab} index={0}>
                 <TextField
-                  label={t("news.content", "Content")}
+                  label={t("admin.content", "Content")}
                   placeholder={t(
-                    "news.markdownSupported",
+                    "admin.markdownSupported",
                     "Markdown is supported. Use **bold**, *italic*, [links](url), # headers, etc.",
                   )}
                   fullWidth
@@ -768,7 +768,7 @@ const NewsForm: React.FC<NewsFormProps> = ({
                   required
                   disabled={isProcessingImages || isUploading}
                   helperText={t(
-                    "news.markdownHelp",
+                    "admin.markdownHelp",
                     "Supports Markdown formatting",
                   )}
                 />
@@ -777,13 +777,13 @@ const NewsForm: React.FC<NewsFormProps> = ({
                 <Alert severity="info" sx={{ mt: 1 }}>
                   <Typography variant="caption" component="div">
                     <strong>
-                      {t("news.markdownQuickRef", "Markdown Quick Reference")}:
+                      {t("admin.markdownQuickRef", "Markdown Quick Reference")}:
                     </strong>
                     <br />
-                    **{t("news.bold", "bold")}** | *{t("news.italic", "italic")}
-                    * | # {t("news.heading", "Heading")} | [
-                    {t("news.link", "link")}](url) | - {t("news.list", "list")}{" "}
-                    | `{t("news.code", "code")}`
+                    **{t("admin.bold", "bold")}** | *{t("admin.italic", "italic")}
+                    * | # {t("admin.heading", "Heading")} | [
+                    {t("admin.link", "link")}](url) | - {t("admin.list", "list")}{" "}
+                    | `{t("admin.code", "code")}`
                   </Typography>
                 </Alert>
               </TabPanel>
@@ -810,7 +810,7 @@ const NewsForm: React.FC<NewsFormProps> = ({
                   ) : (
                     <Typography color="text.secondary" fontStyle="italic">
                       {t(
-                        "news.previewEmpty",
+                        "admin.previewEmpty",
                         "Preview will appear here as you type...",
                       )}
                     </Typography>
@@ -842,7 +842,7 @@ const NewsForm: React.FC<NewsFormProps> = ({
                     <PhotoLibrary fontSize="small" />
                   </ListItemIcon>
                   <ListItemText>
-                    {t("news.selectFromGallery", "Select from Gallery")}
+                    {t("admin.selectFromGallery", "Select From Gallery")}
                   </ListItemText>
                 </MenuItem>
 
@@ -852,7 +852,7 @@ const NewsForm: React.FC<NewsFormProps> = ({
                       <CameraAlt fontSize="small" />
                     </ListItemIcon>
                     <ListItemText>
-                      {t("news.takePhoto", "Take Photo")}
+                      {t("admin.takePhoto", "Take Photo")}
                     </ListItemText>
                   </MenuItem>
                 )}
@@ -896,7 +896,7 @@ const NewsForm: React.FC<NewsFormProps> = ({
                     value={uploadProgress}
                   />
                   <Box sx={{ textAlign: "center", mt: 1 }}>
-                    {t("news.uploadingImages", "Uploading images...")}{" "}
+                    {t("admin.uploadingImages", "Uploading images...")}{" "}
                     {uploadProgress}%
                   </Box>
                 </Box>
@@ -919,7 +919,7 @@ const NewsForm: React.FC<NewsFormProps> = ({
                               variant="caption"
                               color="text.secondary"
                             >
-                              {t("news.existing", "Existing")}
+                              {t("admin.existing", "Existing")}
                             </Typography>
                           )}
                           {image.isUploading && (
@@ -960,7 +960,7 @@ const NewsForm: React.FC<NewsFormProps> = ({
               variant="outlined"
               value={tags}
               onChange={(e) => setTags(e.target.value)}
-              helperText={t("news.tagsHelper")}
+              helperText={t("admin.tagsHelper")}
               disabled={isProcessingImages || isUploading}
             />
           </DialogContent>
@@ -984,7 +984,7 @@ const NewsForm: React.FC<NewsFormProps> = ({
                       : t("common.creating", "Creating...")
                     : isEditMode
                       ? t("common.save", "Save")
-                      : t("news.publish", "Publish")}
+                      : t("admin.publish", "Publish")}
             </Button>
           </DialogActions>
         </form>
@@ -1002,8 +1002,8 @@ const NewsForm: React.FC<NewsFormProps> = ({
           sx={{ width: "100%" }}
         >
           {isEditMode
-            ? t("news.updateSuccess", "News updated successfully!")
-            : t("news.createSuccess", "News created successfully!")}
+            ? t("admin.updateSuccess", "News updated successfully!")
+            : t("admin.createSuccess", "News created successfully!")}
         </Alert>
       </Snackbar>
     </>

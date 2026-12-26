@@ -7,6 +7,62 @@ import {
 } from "./generated/graphql";
 
 const SYSTEM_DB = db.collection("system");
+const REQUEST_EMAIL_TEMPLATE_TYPES = ["borrow"] as const;
+
+type RequestEmailTemplateData = {
+  type: (typeof REQUEST_EMAIL_TEMPLATE_TYPES)[number];
+  subject: string;
+  content: string;
+};
+
+function validateRequestEmailTemplate(
+  value: unknown,
+  legacy: { subject?: unknown; content?: unknown } = {},
+): RequestEmailTemplateData {
+  const template =
+    value === undefined || value === null
+      ? {}
+      : typeof value === "object" && !Array.isArray(value)
+        ? value
+        : null;
+
+  if (!template) {
+    throw new TypeError("requestEmailTemplate must be an object");
+  }
+
+  const type =
+    "type" in template && typeof template.type !== "undefined"
+      ? template.type
+      : "borrow";
+  const subject =
+    "subject" in template && typeof template.subject !== "undefined"
+      ? template.subject
+      : legacy.subject ?? "";
+  const content =
+    "content" in template && typeof template.content !== "undefined"
+      ? template.content
+      : legacy.content ?? "";
+
+  if (
+    typeof type !== "string" ||
+    !REQUEST_EMAIL_TEMPLATE_TYPES.includes(
+      type as RequestEmailTemplateData["type"],
+    )
+  ) {
+    throw new TypeError(`Unsupported requestEmailTemplate type: ${String(type)}`);
+  }
+  if (typeof subject !== "string" || typeof content !== "string") {
+    throw new TypeError(
+      "requestEmailTemplate subject and content must be strings",
+    );
+  }
+
+  return {
+    type: type as RequestEmailTemplateData["type"],
+    subject,
+    content,
+  };
+}
 
 export class SystemService {
   constructor() {
@@ -29,6 +85,11 @@ export class SystemService {
         splashScreenText: "",
         splashScreenImageUrl: null,
         itemShareMessageTemplates: [],
+        requestEmailTemplate: {
+          type: "borrow",
+          subject: "",
+          content: "",
+        },
         itemIndexJsonUrl: "",
         itemIndexLastBuildTime: new Date(),
       };
@@ -43,6 +104,13 @@ export class SystemService {
       )
         ? data.itemShareMessageTemplates
         : [];
+      hostConfig.requestEmailTemplate = validateRequestEmailTemplate(
+        data?.requestEmailTemplate,
+        {
+          subject: data?.requestEmailSubjectTemplate,
+          content: data?.requestEmailContentTemplate,
+        },
+      );
       hostConfig.itemIndexJsonUrl = data?.itemIndexJsonUrl || null;
       hostConfig.itemIndexLastBuildTime = data?.itemIndexLastBuildTime
         ? data.itemIndexLastBuildTime * 1000
@@ -59,11 +127,17 @@ export class SystemService {
     return this._updateHostConfig({
       ...hostConfig,
       ...hostConfigInput,
+      requestEmailTemplate: hostConfigInput.requestEmailTemplate
+        ? validateRequestEmailTemplate(hostConfigInput.requestEmailTemplate)
+        : hostConfig.requestEmailTemplate,
     });
   }
 
   async _updateHostConfig(hostConfig: HostConfig): Promise<HostConfig> {
     const hostConfigRef = SYSTEM_DB.doc("hostConfig");
+    hostConfig.requestEmailTemplate = validateRequestEmailTemplate(
+      hostConfig.requestEmailTemplate,
+    );
     console.log("Updating host config:", hostConfig);
     let updatedFields: any = hostConfig;
     if (updatedFields.splashScreenImageUrl === undefined) {

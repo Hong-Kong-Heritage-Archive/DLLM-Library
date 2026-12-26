@@ -58,6 +58,10 @@ const GET_HOST_CONFIG = gql`
       splashScreenImageUrl
       splashScreenText
       itemShareMessageTemplates
+      requestEmailTemplate {
+        subject
+        content
+      }
     }
   }
 `;
@@ -70,6 +74,10 @@ const UPDATE_HOST_CONFIG = gql`
       splashScreenImageUrl
       splashScreenText
       itemShareMessageTemplates
+      requestEmailTemplate {
+        subject
+        content
+      }
     }
   }
 `;
@@ -101,6 +109,16 @@ const NewsPage: React.FC = () => {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [shareTemplatesRaw, setShareTemplatesRaw] = useState("");
+  const [requestEmailTemplate, setRequestEmailTemplate] = useState({
+    subject: t(
+      "admin.requestEmailSubject",
+      "Request for Item: {{itemName}}",
+    ),
+    content: t(
+      "admin.requestEmailContent",
+      "Hello,\n\nI would like to borrow {{itemName}}. If there are any fees or deposits involved, we can discuss them before meeting.\n\nThank you.",
+    ),
+  });
 
   const maxImageSize = 1920;
   const imageQuality = 0.5;
@@ -134,6 +152,16 @@ const NewsPage: React.FC = () => {
         setShareTemplatesRaw(
           (data.hostConfig.itemShareMessageTemplates ?? []).join("\n"),
         );
+        setRequestEmailTemplate({
+          subject: data.hostConfig.requestEmailTemplate?.subject || t(
+            "admin.requestEmailSubject",
+            "Request for Item: {{itemName}}",
+          ),
+          content: data.hostConfig.requestEmailTemplate?.content || t(
+            "admin.requestEmailContent",
+            "Hello,\n\nI would like to borrow {{itemName}}. If there are any fees or deposits involved, we can discuss them before meeting.\n\nThank you.",
+          ),
+        });
       }
     },
   });
@@ -170,6 +198,26 @@ const NewsPage: React.FC = () => {
     e: React.ChangeEvent<HTMLTextAreaElement>,
   ) => {
     setShareTemplatesRaw(e.target.value);
+    setHasChanges(true);
+  };
+
+  const handleRequestEmailSubjectTemplateChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    setRequestEmailTemplate((template) => ({
+      ...template,
+      subject: e.target.value,
+    }));
+    setHasChanges(true);
+  };
+
+  const handleRequestEmailContentTemplateChange = (
+    e: React.ChangeEvent<HTMLTextAreaElement>,
+  ) => {
+    setRequestEmailTemplate((template) => ({
+      ...template,
+      content: e.target.value,
+    }));
     setHasChanges(true);
   };
 
@@ -275,6 +323,20 @@ const NewsPage: React.FC = () => {
           .split("\n")
           .map((line) => line.trim())
           .filter((line) => line.length > 0),
+        requestEmailTemplate: {
+          subject:
+            requestEmailTemplate.subject.trim() ||
+            t(
+              "admin.requestEmailSubject",
+              "Request for Item: {{itemName}}",
+            ),
+          content:
+            requestEmailTemplate.content.trim() ||
+            t(
+              "admin.requestEmailContent",
+              "Hello,\n\nI would like to request the item '{{itemName}}'. Please let me know the next steps.\n\nThank you.",
+            ),
+        },
       };
 
       // Only upload and update image if there's a new image (not existing)
@@ -372,6 +434,16 @@ const NewsPage: React.FC = () => {
       setShareTemplatesRaw(
         (data.hostConfig.itemShareMessageTemplates ?? []).join("\n"),
       );
+      setRequestEmailTemplate({
+        subject: data.hostConfig.requestEmailTemplate?.subject || t(
+          "admin.requestEmailSubject",
+          "Request for Item: {{itemName}}",
+        ),
+        content: data.hostConfig.requestEmailTemplate?.content || t(
+          "admin.requestEmailContent",
+          "Hello,\n\nI would like to borrow {{itemName}}. If there are any fees or deposits involved, we can discuss them before meeting.\n\nThank you.",
+        ),
+      });
     }
     // Clean up object URLs for non-existing images
     if (splashScreenImage && !splashScreenImage.isExisting) {
@@ -423,7 +495,7 @@ const NewsPage: React.FC = () => {
         <Typography variant="body2" color="text.secondary">
           {isAdmin
             ? t(
-              "news.adminDescription",
+              "admin.description",
               "Manage community information and chat links",
             )
             : t(
@@ -472,7 +544,7 @@ const NewsPage: React.FC = () => {
       {/* Update Error */}
       {updateError && (
         <Alert severity="error" sx={{ mb: 2 }}>
-          {t("news.errorUpdating", "Error updating configuration")}:{" "}
+          {t("admin.errorUpdating", "Error updating configuration")}:{" "}
           {updateError.message}
         </Alert>
       )}
@@ -484,7 +556,7 @@ const NewsPage: React.FC = () => {
           sx={{ mt: 2 }}
           onClose={() => setShowSuccess(false)}
         >
-          {t("news.changesSaved", "All changes saved successfully")}
+          {t("admin.changesSaved", "All changes saved successfully")}
         </Alert>
       )}
 
@@ -508,15 +580,15 @@ const NewsPage: React.FC = () => {
             {isEditing && isAdmin ? (
               <TextField
                 fullWidth
-                label={t("news.chatLink", "Chat Link")}
+                label={t("admin.chatLink", "Chat Link")}
                 placeholder={t(
-                  "news.chatLinkPlaceholder",
+                  "admin.chatLinkPlaceholder",
                   "e.g., https://t.me/your-group",
                 )}
                 value={chatLink}
                 onChange={handleChatLinkChange}
                 helperText={t(
-                  "news.chatLinkHelper",
+                  "admin.chatLinkHelper",
                   "Enter the link to your community chat (Telegram, Discord, etc.)",
                 )}
                 disabled={updateLoading}
@@ -586,11 +658,11 @@ const NewsPage: React.FC = () => {
         >
           <CardContent sx={{ p: 3 }}>
             <Typography variant="h6" sx={{ mb: 2, fontWeight: "bold" }}>
-              {t("news.shareItemTemplates", "Item share default messages")}
+              {t("admin.shareItemTemplates", "Item share default messages")}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
               {t(
-                "news.shareItemTemplatesDescription",
+                "admin.shareItemTemplatesDescription",
                 "Quick-pick lines when users share an item. Use {{itemName}} as a placeholder. One message per line. Leave empty to use built-in app defaults.",
               )}
             </Typography>
@@ -603,7 +675,7 @@ const NewsPage: React.FC = () => {
                 onChange={handleShareTemplatesChange}
                 disabled={updateLoading}
                 placeholder={t(
-                  "news.shareItemTemplatesPlaceholder",
+                  "admin.shareItemTemplatesPlaceholder",
                   "Recommended read: {{itemName}}!",
                 )}
               />
@@ -615,7 +687,7 @@ const NewsPage: React.FC = () => {
                   .filter((line) => line.length > 0).length === 0 ? (
                   <Typography variant="body2" color="text.secondary">
                     {t(
-                      "news.shareItemTemplatesEmpty",
+                      "admin.shareItemTemplatesEmpty",
                       "No custom messages — the app will use built-in presets.",
                     )}
                   </Typography>
@@ -636,6 +708,80 @@ const NewsPage: React.FC = () => {
         </Card>
       )}
 
+      {isAdmin && (
+        <Card elevation={2} sx={{ mb: 4, borderRadius: 2 }}>
+          <CardContent sx={{ p: 3 }}>
+            <Typography variant="h6" sx={{ mb: 1, fontWeight: "bold" }}>
+              {t("admin.requestEmailTemplates", "Item request email templates")}
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              {t(
+                "admin.requestEmailTemplatesDescription",
+                "Default subject and message for item requests. Use {{itemName}} as a placeholder. Leave either field empty to use the app default.",
+              )}
+            </Typography>
+            {isEditing ? (
+              <Box sx={{ display: "grid", gap: 2 }}>
+                <TextField
+                  fullWidth
+                  label={t("admin.requestEmailSubjectLabel", "Email subject")}
+                  value={requestEmailTemplate.subject}
+                  onChange={handleRequestEmailSubjectTemplateChange}
+                  disabled={updateLoading}
+                  placeholder={t(
+                    "admin.requestEmailSubject",
+                    "Item request: {{itemName}}",
+                  )}
+                />
+                <TextField
+                  fullWidth
+                  multiline
+                  minRows={6}
+                  label={t("admin.requestEmailContentLabel", "Email message")}
+                  value={requestEmailTemplate.content}
+                  onChange={handleRequestEmailContentTemplateChange}
+                  disabled={updateLoading}
+                  placeholder={t(
+                    "admin.requestEmailContent",
+                    "Hello,\n\nI'd like to borrow {{itemName}}.\n\nThank you.",
+                  )}
+                />
+              </Box>
+            ) : (
+              <Box sx={{ display: "grid", gap: 2 }}>
+                <Box>
+                  <Typography variant="caption" color="text.secondary">
+                    {t("admin.requestEmailSubjectLabel", "Email subject")}
+                  </Typography>
+                  <Typography variant="body2">
+                    {requestEmailTemplate.subject ||
+                      t(
+                        "admin.requestEmailSubjectEmpty",
+                        "No custom subject — the app default will be used.",
+                      )}
+                  </Typography>
+                </Box>
+                <Box>
+                  <Typography variant="caption" color="text.secondary">
+                    {t("admin.requestEmailContentLabel", "Email message")}
+                  </Typography>
+                  <Typography
+                    variant="body2"
+                    sx={{ whiteSpace: "pre-wrap" }}
+                  >
+                    {requestEmailTemplate.content ||
+                      t(
+                        "admin.requestEmailContentEmpty",
+                        "No custom message — the app default will be used.",
+                      )}
+                  </Typography>
+                </Box>
+              </Box>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       {/* Splash Screen Section */}
       {(isAdmin || splashScreenText || splashScreenImage) && (
         <Card
@@ -647,7 +793,7 @@ const NewsPage: React.FC = () => {
         >
           <CardContent sx={{ p: 3 }}>
             <Typography variant="h6" sx={{ mb: 2, fontWeight: "bold" }}>
-              {t("news.splashScreen", "Splash Screen")}
+              {t("admin.splashScreen", "Splash Screen")}
             </Typography>
 
             {isEditing ? (
@@ -677,7 +823,7 @@ const NewsPage: React.FC = () => {
                         <PhotoLibrary fontSize="small" />
                       </ListItemIcon>
                       <ListItemText>
-                        {t("news.selectFromGallery", "Select from Gallery")}
+                        {t("admin.selectFromGallery", "Select from Gallery")}
                       </ListItemText>
                     </MenuItem>
                     {isCameraAvailable() && (
@@ -686,7 +832,7 @@ const NewsPage: React.FC = () => {
                           <CameraAlt fontSize="small" />
                         </ListItemIcon>
                         <ListItemText>
-                          {t("news.takePhoto", "Take Photo")}
+                          {t("admin.takePhoto", "Take Photo")}
                         </ListItemText>
                       </MenuItem>
                     )}
@@ -727,7 +873,7 @@ const NewsPage: React.FC = () => {
                         component="img"
                         height="200"
                         image={splashScreenImage.url}
-                        alt={t("news.splashScreenImage", "Splash Screen")}
+                        alt={t("admin.splashScreenImage", "Splash Screen")}
                       />
                       <Box sx={{ p: 1, textAlign: "center" }}>
                         {splashScreenImage.isUploading && (
@@ -762,15 +908,15 @@ const NewsPage: React.FC = () => {
                   fullWidth
                   multiline
                   rows={4}
-                  label={t("news.splashScreenText", "Splash Screen Text")}
+                  label={t("admin.splashScreenText", "Splash Screen Text")}
                   placeholder={t(
-                    "news.splashScreenTextPlaceholder",
+                    "admin.splashScreenTextPlaceholder",
                     "Enter text to display on splash screen...",
                   )}
                   value={splashScreenText}
                   onChange={handleSplashScreenTextChange}
                   helperText={t(
-                    "news.splashScreenTextHelper",
+                    "admin.splashScreenTextHelper",
                     "This text will appear when users first open the app",
                   )}
                   disabled={isUploading}
@@ -795,7 +941,7 @@ const NewsPage: React.FC = () => {
                     component="img"
                     sx={{ maxWidth: 400, borderRadius: 1, mb: 2 }}
                     image={splashScreenImage.url}
-                    alt={t("news.splashScreenImage", "Splash Screen")}
+                    alt={t("admin.splashScreenImage", "Splash Screen")}
                   />
                 )}
                 {splashScreenText ? (
@@ -839,15 +985,15 @@ const NewsPage: React.FC = () => {
               fullWidth
               multiline
               rows={10}
-              label={t("news.aboutUsText", "About Us Text")}
+              label={t("admin.aboutUsText", "About Us Text")}
               placeholder={t(
-                "news.aboutUsPlaceholder",
+                "admin.aboutUsPlaceholder",
                 "Tell your community about your library, mission, and values...",
               )}
               value={aboutUsText}
               onChange={handleAboutUsChange}
               helperText={t(
-                "news.aboutUsHelper",
+                "admin.aboutUsHelper",
                 "Describe your community library, its purpose, and how it works",
               )}
               disabled={updateLoading}
