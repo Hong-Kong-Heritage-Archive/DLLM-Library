@@ -1,15 +1,15 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Box,
   Typography,
-  IconButton,
   useMediaQuery,
   useTheme,
   List,
-  CircularProgress,
   Grid,
+  Button,
+  Collapse,
 } from "@mui/material";
-import { ArrowBackIos, ArrowForwardIos } from "@mui/icons-material";
+import { ExpandLess, ExpandMore } from "@mui/icons-material";
 import { Link } from "react-router";
 import { alpha } from "@mui/material/styles";
 import {
@@ -36,15 +36,12 @@ const RecentNewsBanner: React.FC<RecentNewsBannerProps> = ({
 }) => {
   const { t } = useTranslation();
   const theme = useTheme();
-  const [cardsPerView, setCardsPerView] = useState(4);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [isItemsExpanded, setIsItemsExpanded] = useState(false);
   const navigate = useNavigate();
 
   // Media queries for responsive design
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
-  const isPortrait = useMediaQuery("(orientation: portrait)");
-  const isLandscape = useMediaQuery("(orientation: landscape)");
+  const itemsPerRow = isMobile ? 3 : 6;
 
   const { data, loading, error, refetch } = useNewsRecentPostsQuery({
     variables: {
@@ -58,34 +55,6 @@ const RecentNewsBanner: React.FC<RecentNewsBannerProps> = ({
   const handleItemClick = (itemId: string) => {
     navigate(`/item/${itemId}`);
   };
-
-  // Calculate responsive dimensions and cards per view
-  useEffect(() => {
-    const calculateLayout = () => {
-      let cards = 4;
-
-      if (isMobile) {
-        if (isPortrait) {
-          cards = window.innerWidth < 400 ? 2 : 3; // 2-3 cards for mobile portrait
-        } else {
-          cards = Math.min(4, Math.floor(window.innerWidth / 200)); // At least 3 for landscape
-          cards = Math.max(3, cards);
-        }
-      } else {
-        // Desktop/tablet landscape
-        cards = Math.floor(window.innerWidth / 250);
-        cards = Math.max(3, Math.min(6, cards));
-      }
-
-      const maxCards = data?.newsRecentPosts.length || 10;
-      setCardsPerView(Math.max(1, Math.min(cards, maxCards)));
-    };
-
-    calculateLayout();
-    window.addEventListener("resize", calculateLayout);
-
-    return () => window.removeEventListener("resize", calculateLayout);
-  }, [data?.newsRecentPosts.length, isMobile, isPortrait, isLandscape]);
 
   const handleNewsItemClick = (newsId: string) => {
     navigate(`/news/${newsId}`);
@@ -175,7 +144,7 @@ const RecentNewsBanner: React.FC<RecentNewsBannerProps> = ({
                         mb: 1,
                       }}
                     >
-                      {news.relatedItems?.map((item) => (
+                      {news.relatedItems?.slice(0, itemsPerRow).map((item) => (
                         <Grid
                           key={item.id}
                           size={{
@@ -188,6 +157,50 @@ const RecentNewsBanner: React.FC<RecentNewsBannerProps> = ({
                         </Grid>
                       ))}
                     </Grid>
+                    {(news.relatedItems?.length ?? 0) > itemsPerRow && (
+                      <>
+                        <Collapse
+                          in={isItemsExpanded}
+                          timeout="auto"
+                          unmountOnExit
+                        >
+                          <Grid
+                            container
+                            spacing={{ xs: 1, sm: 2 }}
+                            sx={{ width: "100%", mt: 0.5, mb: 1, }}
+                          >
+                            {news.relatedItems
+                              ?.slice(itemsPerRow)
+                              .map((item) => (
+                                <Grid
+                                  key={item.id}
+                                  size={{ xs: 4, sm: 4, md: 2, }}
+                                >
+                                  <ItemPreview
+                                    item={item}
+                                    onClick={handleItemClick}
+                                  />
+                                </Grid>
+                              ))}
+                          </Grid>
+                        </Collapse>
+                        <Box sx={{ display: "flex", justifyContent: "center" }}>
+                          <Button
+                            size="small"
+                            onClick={() => setIsItemsExpanded((expanded) => !expanded)}
+                            endIcon={
+                              isItemsExpanded ? <ExpandLess /> : <ExpandMore />
+                            }
+                            aria-expanded={isItemsExpanded}
+                            sx={{ textTransform: "none" }}
+                          >
+                            {isItemsExpanded
+                              ? t("news.showFewerItems", "Show fewer books")
+                              : t("news.showMoreItems", "Show all books")}
+                          </Button>
+                        </Box>
+                      </>
+                    )}
                   </React.Fragment>
                 ))}
               </List>

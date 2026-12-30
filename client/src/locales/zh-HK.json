@@ -421,6 +421,8 @@
     "create": "發佈文章",
     "createPost": "發佈報道",
     "viewAll": "查看所有新聞",
+    "showMoreItems": "顯示所有書籍",
+    "showFewerItems": "收起部分書籍",
     "readMore": "閱讀更多",
     "loadNews": "載入新聞中...",
     "newsDetails": "新聞詳情",

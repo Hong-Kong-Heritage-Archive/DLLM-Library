@@ -418,6 +418,8 @@
     "create": "Create News",
     "createPost": "Create Post",
     "viewAll": "View All News",
+    "showMoreItems": "Show all books",
+    "showFewerItems": "Show fewer books",
     "readMore": "Read More",
     "loadNews": "Loading all news...",
     "newsDetails": "News Details",
