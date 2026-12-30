@@ -205,10 +205,10 @@ const ReceiptImageUploadDialog: React.FC<ReceiptImageUploadDialogProps> = ({
               prev.map((img, idx) =>
                 idx === fileIndex
                   ? {
-                      ...img,
-                      isUploading: true,
-                      uploadProgress: progress.percentage,
-                    }
+                    ...img,
+                    isUploading: true,
+                    uploadProgress: progress.percentage,
+                  }
                   : img
               )
             );
@@ -218,11 +218,11 @@ const ReceiptImageUploadDialog: React.FC<ReceiptImageUploadDialogProps> = ({
               prev.map((img, idx) =>
                 idx === fileIndex
                   ? {
-                      ...img,
-                      isUploading: false,
-                      uploadProgress: 100,
-                      gsUrl: gsUrl,
-                    }
+                    ...img,
+                    isUploading: false,
+                    uploadProgress: 100,
+                    gsUrl: gsUrl,
+                  }
                   : img
               )
             );
@@ -235,10 +235,10 @@ const ReceiptImageUploadDialog: React.FC<ReceiptImageUploadDialogProps> = ({
               prev.map((img, idx) =>
                 idx === fileIndex
                   ? {
-                      ...img,
-                      isUploading: false,
-                      uploadError: error,
-                    }
+                    ...img,
+                    isUploading: false,
+                    uploadError: error,
+                  }
                   : img
               )
             );
@@ -364,7 +364,7 @@ const ReceiptImageUploadDialog: React.FC<ReceiptImageUploadDialogProps> = ({
                   <CameraAlt fontSize="small" />
                 </ListItemIcon>
                 <ListItemText>
-                  {t("transactions.takePhoto", "Take Photo")}
+                  {t("item.takePhoto", "Take Photo")}
                 </ListItemText>
               </MenuItem>
             )}
@@ -506,16 +506,16 @@ const ReceiptImageUploadDialog: React.FC<ReceiptImageUploadDialogProps> = ({
           {isProcessingImages
             ? t("transactions.processingImages", "Processing...")
             : isUploading
-            ? t("transactions.uploadingImages", "Uploading...")
-            : loading
-            ? t("transactions.confirming", "Confirming...")
-            : images.length > 0
-            ? t(
-                "transactions.confirmWithImages",
-                "Confirm with {{count}} image(s)",
-                { count: images.length }
-              )
-            : t("transactions.confirmWithoutImages", "Confirm without images")}
+              ? t("transactions.uploadingImages", "Uploading...")
+              : loading
+                ? t("transactions.confirming", "Confirming...")
+                : images.length > 0
+                  ? t(
+                    "transactions.confirmWithImages",
+                    "Confirm with {{count}} image(s)",
+                    { count: images.length }
+                  )
+                  : t("transactions.confirmWithoutImages", "Confirm without images")}
         </Button>
       </DialogActions>
     </Dialog>

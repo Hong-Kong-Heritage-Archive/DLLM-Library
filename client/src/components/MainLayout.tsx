@@ -384,7 +384,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({
                     <ListItemIcon>
                       <ArticleIcon fontSize="small" />
                     </ListItemIcon>
-                    <ListItemText>{t("news.create", "Add News")}</ListItemText>
+                    <ListItemText>{t("admin.createNews", "Add News")}</ListItemText>
                   </MenuItem>
 
                   <MenuItem onClick={handleClassificationAssignment}>

@@ -9,6 +9,7 @@ import {
 import { ItemService } from "./itemService";
 import { UserService } from "./userService";
 import { Timestamp } from "firebase-admin/firestore";
+import { sampleRandom } from "./utils/randomUtils";
 
 type NewsModel = Omit<
   NewsPost,
@@ -95,6 +96,12 @@ export class NewsService {
         data,
         doc.id,
       );
+      if (newsPost.relatedItems) {
+        newsPost.relatedItems = sampleRandom(
+          newsPost.relatedItems,
+          newsPost.relatedItems.length,
+        );
+      }
       newsPosts.push(newsPost);
     }
     return newsPosts;

@@ -116,6 +116,10 @@ interface RequestConfirmationDialogProps {
   holder: User | null;
   requestor: User | null;
   chatLink?: string | null;
+  requestEmailTemplate?: {
+    subject: string;
+    content: string;
+  } | null;
   notice?: RequestNotice | null;
   // After a first request the same window shows "Request sent".
   sent?: boolean;
@@ -132,6 +136,7 @@ const RequestConfirmationDialog: React.FC<RequestConfirmationDialogProps> = ({
   holder,
   requestor,
   chatLink,
+  requestEmailTemplate,
   notice,
   sent = false,
   onDone,
@@ -152,12 +157,21 @@ const RequestConfirmationDialog: React.FC<RequestConfirmationDialogProps> = ({
   const [missionSteps, setMissionSteps] = useState<MissionStep[]>([]);
   const [selectedExchangePointIndex, setSelectedExchangePointIndex] =
     useState<number>(0);
-  const defaultSubject = t("item.defaultEmailSubject", "Request for Item: {{itemName}}", { itemName: item?.name || "" });
-  const defaultEmailContent = t(
-    "item.defaultEmailContent",
-    "Hello,\n\nI would like to request the item '{{itemName}}'. Please let me know the next steps.\n\nThank you.",
-    { itemName: item?.name || "" }
-  );
+  const itemName = item?.name || "";
+  const applyItemName = (template: string) =>
+    template.replace(/\{\{itemName\}\}/g, itemName);
+  const defaultSubject = requestEmailTemplate?.subject.trim()
+    ? applyItemName(requestEmailTemplate.subject)
+    : t("admin.requestEmailSubject", "Request for Item: {{itemName}}", {
+        itemName,
+      });
+  const defaultEmailContent = requestEmailTemplate?.content.trim()
+    ? applyItemName(requestEmailTemplate.content)
+    : t(
+      "admin.requestEmailContent",
+        "Hello,\n\nI would like to request the item '{{itemName}}'. Please let me know the next steps.\n\nThank you.",
+        { itemName },
+      );
   const [draftSubject, setDraftSubject] = useState(defaultSubject);
   const [draftEmailContent, setDraftEmailContent] = useState(defaultEmailContent);
   const [editingDraft, setEditingDraft] = useState(false);
@@ -277,7 +291,12 @@ const RequestConfirmationDialog: React.FC<RequestConfirmationDialogProps> = ({
 
   const handleConfirmRequest = () => {
     if (!selectedLocation || !selectedPlaceIsUsable) return;
-    onConfirm(selectedLocation, selectedExchangePointIndex, draftSubject.trim(), draftEmailContent.trim());
+    onConfirm(
+      selectedLocation,
+      selectedExchangePointIndex,
+      draftSubject.trim() || defaultSubject,
+      draftEmailContent.trim() || defaultEmailContent,
+    );
   };
 
   // Get exchange point options based on selected location type
@@ -613,6 +632,16 @@ const RequestConfirmationDialog: React.FC<RequestConfirmationDialogProps> = ({
                         value={draftEmailContent}
                         onChange={(e) => setDraftEmailContent(e.target.value)}
                       />
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{ display: "block", mt: 1 }}
+                      >
+                        {t(
+                          "item.requestEmailEditHint",
+                          "These edits apply only to this request.",
+                        )}
+                      </Typography>
                       <Box sx={{ textAlign: "right", mt: 1 }}>
                         <Button size="small" onClick={() => setEditingDraft(false)}>
                           {t("item.doneEditingDraft", "Done editing")}
@@ -621,7 +650,7 @@ const RequestConfirmationDialog: React.FC<RequestConfirmationDialogProps> = ({
                     </Box>
                   ) : (
                     <Typography variant="body2" sx={{ whiteSpace: "pre-line" }}>
-                      {draftEmailContent.trim()}
+                      {draftEmailContent.trim() || defaultEmailContent}
                     </Typography>
                   )}
                 </Paper>

@@ -478,7 +478,7 @@ const NewsDetail: React.FC<NewsDetailProps> = ({ newsId, onBack }) => {
             size="large"
             onClick={() => setEditDialogOpen(true)}
           >
-            {t("news.editItem")}
+            {t("admin.edit", "Edit")}
           </Button>
         </>
       )}
@@ -493,7 +493,7 @@ const NewsDetail: React.FC<NewsDetailProps> = ({ newsId, onBack }) => {
                 lockNewsPost({ variables: { newsPostId: data?.newsPost?.id } })
               }
             >
-              {t("news.publishItem")}
+              {t("admin.publish", "Publish")}
             </Button>
           </>
         )}

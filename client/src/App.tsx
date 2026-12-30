@@ -41,6 +41,10 @@ const HostConfigQuery = gql`
       splashScreenImageUrl
       splashScreenText
       itemShareMessageTemplates
+      requestEmailTemplate {
+        subject
+        content
+      }
       itemIndexJsonUrl
       itemIndexLastBuildTime
     }
