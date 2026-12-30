@@ -9,6 +9,7 @@ import {
   ListItem,
   CircularProgress,
   Alert,
+  AlertTitle,
   Box,
   Typography,
   Chip,
@@ -125,6 +126,26 @@ const ContentRatingApprovalDialog: React.FC<ContentRatingApprovalDialogProps> = 
       </DialogTitle>
 
       <DialogContent dividers>
+        <Alert severity="info" sx={{ mb: 2 }}>
+          <AlertTitle>
+            {t("contentRating.approvalInstructionsTitle", "Review guidance")}
+          </AlertTitle>
+          <Typography variant="body2">
+            <strong>{t("contentRating.shadowBan", "Shadow ban")}:</strong>{" "}
+            {t(
+              "contentRating.shadowBanHelper",
+              "Keeps the item hidden from other users in search and discovery. The owner, holder, and admins can still view it."
+            )}
+          </Typography>
+          <Typography variant="body2" paragraph>
+            <strong>{t("contentRating.approve", "Approve")}:</strong>{" "}
+            {t(
+              "contentRating.approveHelper",
+              "Confirms the content rating and marks the item as reviewed. User content filters will still apply."
+            )}
+          </Typography>
+        </Alert>
+
         {loading && (
           <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
             <CircularProgress />

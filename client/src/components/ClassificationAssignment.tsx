@@ -16,13 +16,15 @@ import {
   Alert,
   Paper,
   Divider,
-  Snackbar,
+  IconButton,
+  Stack,
 } from "@mui/material";
 import {
   Close as CloseIcon,
   Category as CategoryIcon,
   CalendarToday as CalendarIcon,
   Check as CheckIcon,
+  ChevronRight as ChevronRightIcon,
 } from "@mui/icons-material";
 import { useQuery, useMutation, gql } from "@apollo/client";
 import { useTranslation } from "react-i18next";
@@ -78,18 +80,39 @@ const ItemDetailDialog: React.FC<ItemDetailDialogProps> = ({
 }) => {
   const { t } = useTranslation();
   const [classifications, setClassifications] = useState<string[]>([]);
-  const [unsavedWarning, setUnsavedWarning] = useState(false);
-  const [hasPendingSelection, setHasPendingSelection] = useState(false);
+  const [initialClassifications, setInitialClassifications] = useState<string[]>(
+    []
+  );
+  const [pendingSelection, setPendingSelection] = useState<string[]>([]);
+  const [unsavedChangesOpen, setUnsavedChangesOpen] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
-  const isDirty = hasPendingSelection;
+  const pendingClassification = pendingSelection.join("/");
+  const hasPendingChange =
+    pendingClassification.length > 0 &&
+    !classifications.includes(pendingClassification);
+  const isDirty =
+    hasPendingChange ||
+    classifications.length !== initialClassifications.length ||
+    classifications.some(
+      (classification, index) =>
+        classification !== initialClassifications[index]
+    );
+  const classificationsToSave = hasPendingChange
+    ? [...classifications, pendingClassification]
+    : classifications;
 
   const [updateItemClassification, { loading: updateLoading }] = useMutation(
     UPDATE_ITEM_CLASSIFICATION,
     {
       onCompleted: () => {
-        setHasPendingSelection(false);
+        setUnsavedChangesOpen(false);
         onClassificationUpdated();
         onClose();
+      },
+      onError: (mutationError) => {
+        setSaveError(mutationError.message);
+        setUnsavedChangesOpen(false);
       },
       refetchQueries: [
         {
@@ -103,13 +126,19 @@ const ItemDetailDialog: React.FC<ItemDetailDialogProps> = ({
   // Initialize classifications when dialog opens
   React.useEffect(() => {
     if (open && item) {
-      setClassifications(item.clssfctns || []);
+      const savedClassifications = [...(item.clssfctns || [])];
+      setInitialClassifications(savedClassifications);
+      setClassifications(savedClassifications);
+      setPendingSelection([]);
+      setUnsavedChangesOpen(false);
+      setSaveError(null);
     }
   }, [open, item]);
 
   const handleClose = () => {
+    if (updateLoading) return;
     if (isDirty) {
-      setUnsavedWarning(true);
+      setUnsavedChangesOpen(true);
       return;
     }
     onClose();
@@ -118,14 +147,11 @@ const ItemDetailDialog: React.FC<ItemDetailDialogProps> = ({
   // Submit classifications
   const handleSubmit = () => {
     if (!item) return;
-    if (isDirty) {
-      setUnsavedWarning(true);
-      return;
-    }
+    setSaveError(null);
     updateItemClassification({
       variables: {
         id: item.id,
-        classifications: classifications,
+        classifications: classificationsToSave,
       },
     });
   };
@@ -149,7 +175,11 @@ const ItemDetailDialog: React.FC<ItemDetailDialogProps> = ({
       maxWidth="md"
       fullWidth
       PaperProps={{
-        sx: { minHeight: "50vh" },
+        sx: {
+          minHeight: "50vh",
+          maxHeight: "90vh",
+          borderRadius: 3,
+        },
       }}
     >
       <DialogTitle
@@ -157,154 +187,182 @@ const ItemDetailDialog: React.FC<ItemDetailDialogProps> = ({
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
+          gap: 2,
         }}
       >
-        <Typography variant="h6">{item.name}</Typography>
-        <Button
+        <Box sx={{ minWidth: 0 }}>
+          <Typography
+            variant="caption"
+            color="primary"
+            fontWeight={700}
+            sx={{ textTransform: "uppercase", letterSpacing: "0.08em" }}
+          >
+            {t("classification.assignClassifications", "Assign Classifications")}
+          </Typography>
+          <Typography variant="h6" noWrap>
+            {item.name}
+          </Typography>
+        </Box>
+        <IconButton
           onClick={handleClose}
-          startIcon={<CloseIcon />}
-          size="small"
+          aria-label={t("common.close", "Close")}
           color="inherit"
+          disabled={updateLoading}
+          sx={{ flexShrink: 0 }}
         >
-          {t("common.close", "Close")}
-        </Button>
+          <CloseIcon />
+        </IconButton>
       </DialogTitle>
 
-      <DialogContent dividers>
-        {/* Item Image */}
-        {(item.thumbnails?.[0] || item.images?.[0]) && (
+      <DialogContent dividers sx={{ bgcolor: "background.default", p: 3 }}>
+        {/* Item Details */}
+        <Paper
+          elevation={0}
+          sx={{
+            display: "flex",
+            flexDirection: { xs: "column", sm: "row" },
+            gap: 2.5,
+            p: 2.5,
+            mb: 2.5,
+            border: 1,
+            borderColor: "divider",
+          }}
+        >
           <Box
             sx={{
-              mb: 3,
+              width: { xs: "100%", sm: 170 },
+              height: { xs: 180, sm: 170 },
+              flexShrink: 0,
+              borderRadius: 2,
+              overflow: "hidden",
+              bgcolor: "action.hover",
               display: "flex",
+              alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <img
-              src={item.thumbnails?.[0] || item.images?.[0]}
-              alt={item.name}
-              style={{
-                maxWidth: "100%",
-                maxHeight: "300px",
-                objectFit: "contain",
-                borderRadius: "8px",
-              }}
-            />
-          </Box>
-        )}
-
-        {/* Item Details */}
-        <Paper elevation={0} sx={{ p: 2, bgcolor: "action.hover", mb: 2 }}>
-          <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-            {t("item.name", "Item Name")}
-          </Typography>
-          <Typography variant="body1" gutterBottom>
-            {item.name}
-          </Typography>
-          <Divider sx={{ my: 2 }} />
-          <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-            {t("item.description", "Description")}
-          </Typography>
-          <Typography variant="body1" gutterBottom>
-            {item.description || t("common.notAvailable", "N/A")}
-          </Typography>
-          <Divider sx={{ my: 2 }} />
-          <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-            <CategoryIcon
-              sx={{ verticalAlign: "middle", mr: 1, fontSize: 18 }}
-            />
-            {t("item.category", "Category")}
-          </Typography>
-          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 2 }}>
-            {item.category && item.category.length > 0 ? (
-              item.category.map((cat, index) => (
-                <Chip
-                  key={index}
-                  label={cat}
-                  size="small"
-                  color="primary"
-                  variant="outlined"
-                />
-              ))
+            {item.thumbnails?.[0] || item.images?.[0] ? (
+              <img
+                src={item.thumbnails?.[0] || item.images?.[0]}
+                alt={item.name}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                }}
+              />
             ) : (
-              <Typography variant="body2" color="text.secondary">
-                {t("common.notAvailable", "N/A")}
-              </Typography>
+              <CategoryIcon sx={{ fontSize: 48, color: "text.disabled" }} />
             )}
           </Box>
 
-          <Divider sx={{ my: 2 }} />
+          <Box sx={{ minWidth: 0, flex: 1 }}>
+            <Typography variant="subtitle1" fontWeight={700} gutterBottom>
+              {t("item.description", "Description")}
+            </Typography>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{
+                mb: 2,
+                display: "-webkit-box",
+                WebkitLineClamp: 3,
+                WebkitBoxOrient: "vertical",
+                overflow: "hidden",
+              }}
+            >
+              {item.description || t("common.notAvailable", "N/A")}
+            </Typography>
 
-          {/* Additional Info */}
-          <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
-            <Box>
-              <Typography variant="subtitle2" color="text.secondary">
-                {t("item.condition", "Condition")}
-              </Typography>
+            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, mb: 2 }}>
               <Chip
                 label={t(`item.conditions.${item.condition}`, item.condition)}
                 size="small"
-                sx={{ mt: 0.5 }}
+                variant="outlined"
               />
-            </Box>
-
-            <Box>
-              <Typography variant="subtitle2" color="text.secondary">
-                {t("item.status", "Status")}
-              </Typography>
               <Chip
                 label={t(`item.statuses.${item.status}`, item.status)}
                 size="small"
-                sx={{ mt: 0.5 }}
+                variant="outlined"
               />
-            </Box>
-
-            <Box>
-              <Typography variant="subtitle2" color="text.secondary">
-                {t("item.language", "Language")}
-              </Typography>
               <Chip
                 label={t(`languages.${item.language}`, item.language)}
                 size="small"
-                sx={{ mt: 0.5 }}
+                variant="outlined"
               />
-            </Box>
-
-            {item.publishedYear && (
-              <Box>
-                <Typography variant="subtitle2" color="text.secondary">
-                  {t("item.publishedYear", "Published Year")}
-                </Typography>
+              {item.publishedYear && (
                 <Chip
                   label={item.publishedYear}
                   size="small"
-                  sx={{ mt: 0.5 }}
+                  variant="outlined"
                 />
+              )}
+            </Box>
+
+            <Divider sx={{ mb: 1.5 }} />
+            <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+                <CategoryIcon sx={{ fontSize: 17, color: "text.secondary" }} />
+                {item.category && item.category.length > 0 ? (
+                  <Typography variant="caption" fontWeight={600}>
+                    {item.category.join(" · ")}
+                  </Typography>
+                ) : (
+                  <Typography variant="caption" color="text.secondary">
+                    {t("common.noCategory", "No category")}
+                  </Typography>
+                )}
               </Box>
-            )}
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+                <CalendarIcon sx={{ fontSize: 17, color: "text.secondary" }} />
+                <Typography variant="caption" color="text.secondary">
+                  {t("item.updated", "Updated")}: {formatDate(item.updatedAt)}
+                </Typography>
+              </Box>
+            </Stack>
           </Box>
-
-          <Divider sx={{ my: 2 }} />
-
-          <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-            <CalendarIcon
-              sx={{ verticalAlign: "middle", mr: 1, fontSize: 18 }}
-            />
-            {t("item.lastUpdated", "Last Updated")}
-          </Typography>
-          <Typography variant="body2">{formatDate(item.updatedAt)}</Typography>
         </Paper>
 
-        {/* Classification Assignment UI */}
+        {saveError && (
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {t("common.error", "Error: {{message}}", { message: saveError })}
+          </Alert>
+        )}
         <ClassificationEditor
           classifications={classifications}
           onChange={setClassifications}
           showAddCategoryButton={true}
-          onPendingSelectionChange={setHasPendingSelection}
+          onPendingSelectionChange={setPendingSelection}
         />
       </DialogContent>
 
-      <DialogActions sx={{ px: 3, py: 2 }}>
+      <DialogActions
+        sx={{
+          px: 3,
+          py: 1.5,
+          borderTop: 1,
+          borderColor: "divider",
+          bgcolor: "background.paper",
+          flexWrap: "wrap",
+        }}
+      >
+        <Box sx={{ mr: "auto", minWidth: 0, display: { xs: "none", sm: "block" } }}>
+          {isDirty ? (
+            <Chip
+              size="small"
+              color="warning"
+              label={t("classification.unsavedChanges", "Unsaved changes")}
+              variant="outlined"
+            />
+          ) : (
+            <Typography variant="caption" color="text.secondary">
+              {t(
+                "classification.noPendingChanges",
+                "No changes to save"
+              )}
+            </Typography>
+          )}
+        </Box>
         <Button onClick={handleClose} color="inherit" disabled={updateLoading}>
           {t("common.cancel", "Cancel")}
         </Button>
@@ -314,41 +372,65 @@ const ItemDetailDialog: React.FC<ItemDetailDialogProps> = ({
             updateLoading ? <CircularProgress size={20} /> : <CheckIcon />
           }
           onClick={handleSubmit}
-          disabled={updateLoading || classifications.length === 0}
+          disabled={updateLoading || !isDirty}
         >
-          {t("classification.saveClassifications", "Save Classifications")}
+          {updateLoading
+            ? t("common.saving", "Saving...")
+            : t("classification.saveClassifications", "Save Classifications")}
         </Button>
       </DialogActions>
 
-      <Snackbar
-        open={unsavedWarning}
-        autoHideDuration={4000}
-        onClose={() => setUnsavedWarning(false)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+      <Dialog
+        open={unsavedChangesOpen}
+        onClose={() => {
+          if (!updateLoading) setUnsavedChangesOpen(false);
+        }}
+        maxWidth="xs"
+        fullWidth
       >
-        <Alert
-          severity="warning"
-          variant="filled"
-          onClose={() => setUnsavedWarning(false)}
-          action={
-            <Button
-              color="inherit"
-              size="small"
-              onClick={() => {
-                setUnsavedWarning(false);
-                onClose();
-              }}
-            >
-              {t("common.discard", "Discard")}
-            </Button>
-          }
-        >
+        <DialogTitle>
           {t(
-            "classification.unaddedClassificationsWarning",
-            "Unadded classifications — save before closing or remove them."
+            "classification.unsavedChangesTitle",
+            "Unsaved classification changes"
           )}
-        </Alert>
-      </Snackbar>
+        </DialogTitle>
+        <DialogContent>
+          <Typography>
+            {t(
+              "classification.unsavedChangesMessage",
+              "Save your changes before leaving, or discard them. Your current selection will be included if you save."
+            )}
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ flexWrap: "wrap", gap: 0.5 }}>
+          <Button
+            onClick={() => setUnsavedChangesOpen(false)}
+            disabled={updateLoading}
+          >
+            {t("classification.keepEditing", "Keep editing")}
+          </Button>
+          <Button
+            color="error"
+            onClick={() => {
+              setUnsavedChangesOpen(false);
+              onClose();
+            }}
+            disabled={updateLoading}
+          >
+            {t("classification.discardChanges", "Discard changes")}
+          </Button>
+          <Button
+            variant="contained"
+            onClick={handleSubmit}
+            disabled={updateLoading}
+            startIcon={
+              updateLoading ? <CircularProgress size={20} /> : <CheckIcon />
+            }
+          >
+            {t("common.save", "Save")}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Dialog>
   );
 };
@@ -398,7 +480,7 @@ const ClassificationAssignment: React.FC<ClassificationAssignmentProps> = ({
         maxWidth="md"
         fullWidth
         PaperProps={{
-          sx: { height: "80vh" },
+          sx: { height: "80vh", borderRadius: 3 },
         }}
       >
         <DialogTitle
@@ -414,17 +496,16 @@ const ClassificationAssignment: React.FC<ClassificationAssignmentProps> = ({
               "Items Without Classifications"
             )}
           </Typography>
-          <Button
+          <IconButton
             onClick={onClose}
-            startIcon={<CloseIcon />}
-            size="small"
+            aria-label={t("common.close", "Close")}
             color="inherit"
           >
-            {t("common.close", "Close")}
-          </Button>
+            <CloseIcon />
+          </IconButton>
         </DialogTitle>
 
-        <DialogContent dividers>
+        <DialogContent dividers sx={{ bgcolor: "background.default" }}>
           {/* Loading State */}
           {loading && (
             <Box
@@ -457,7 +538,7 @@ const ClassificationAssignment: React.FC<ClassificationAssignmentProps> = ({
                   )}
                 </Alert>
               ) : (
-                <List>
+                <List disablePadding>
                   {data?.recentItemsWithoutClassifications.map((item) => (
                     <ListItem key={item.id} disablePadding sx={{ mb: 1 }}>
                       <ListItemButton
@@ -465,9 +546,12 @@ const ClassificationAssignment: React.FC<ClassificationAssignmentProps> = ({
                         sx={{
                           border: 1,
                           borderColor: "divider",
-                          borderRadius: 1,
+                          borderRadius: 2,
+                          bgcolor: "background.paper",
+                          py: 1.5,
                           "&:hover": {
                             backgroundColor: "action.hover",
+                            borderColor: "primary.main",
                           },
                         }}
                       >
@@ -479,6 +563,9 @@ const ClassificationAssignment: React.FC<ClassificationAssignmentProps> = ({
                               height: 60,
                               mr: 2,
                               flexShrink: 0,
+                              borderRadius: 1.5,
+                              overflow: "hidden",
+                              bgcolor: "action.hover",
                             }}
                           >
                             <img
@@ -508,6 +595,7 @@ const ClassificationAssignment: React.FC<ClassificationAssignmentProps> = ({
                                 sx={{
                                   display: "flex",
                                   flexWrap: "wrap",
+                                  alignItems: "center",
                                   gap: 0.5,
                                   mb: 0.5,
                                 }}
@@ -516,7 +604,7 @@ const ClassificationAssignment: React.FC<ClassificationAssignmentProps> = ({
                                   sx={{
                                     fontSize: 16,
                                     color: "text.secondary",
-                                    mr: 0.5,
+                                    mr: 0.25,
                                   }}
                                 />
                                 {item.category && item.category.length > 0 ? (
@@ -550,6 +638,10 @@ const ClassificationAssignment: React.FC<ClassificationAssignmentProps> = ({
                               </Typography>
                             </Box>
                           }
+                          sx={{ mr: 1 }}
+                        />
+                        <ChevronRightIcon
+                          sx={{ color: "text.disabled", flexShrink: 0 }}
                         />
                       </ListItemButton>
                     </ListItem>

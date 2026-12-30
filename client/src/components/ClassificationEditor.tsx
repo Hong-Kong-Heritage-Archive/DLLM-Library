@@ -72,7 +72,7 @@ interface ClassificationEditorProps {
   classifications: string[];
   onChange: (classifications: string[]) => void;
   showAddCategoryButton?: boolean;
-  onPendingSelectionChange?: (hasPending: boolean) => void;
+  onPendingSelectionChange?: (pendingSelection: string[]) => void;
 }
 
 export const ClassificationEditor: React.FC<ClassificationEditorProps> = ({
@@ -86,8 +86,8 @@ export const ClassificationEditor: React.FC<ClassificationEditorProps> = ({
   const [availableOptions, setAvailableOptions] = useState<string[][]>([]);
 
   useEffect(() => {
-    onPendingSelectionChange?.(currentSelection.length > 0);
-  }, [currentSelection]);
+    onPendingSelectionChange?.([...currentSelection]);
+  }, [currentSelection, onPendingSelectionChange]);
 
   // New Category Dialog State
   const [showNewCategoryDialog, setShowNewCategoryDialog] = useState(false);
@@ -487,6 +487,16 @@ export const ClassificationEditor: React.FC<ClassificationEditorProps> = ({
                     )
                   )
                   .join(" → ")}
+              </Typography>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ display: "block", mt: 0.5 }}
+              >
+                {t(
+                  "classification.pendingSelectionHint",
+                  "Save includes this selection. Add it first only if you want to select another path."
+                )}
               </Typography>
             </Box>
           )}
