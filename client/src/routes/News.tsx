@@ -461,7 +461,7 @@ const NewsPage: React.FC = () => {
     return (
       <Container maxWidth="md" sx={{ py: 4 }}>
         <PageLoader
-          message={t("news.loading", "Loading news...")}
+          message={t("news.loadNews", "Loading all news...")}
           minHeight={220}
         />
       </Container>
@@ -957,7 +957,7 @@ const NewsPage: React.FC = () => {
                 ) : isAdmin ? (
                   <Typography variant="body2" color="text.secondary">
                     {t(
-                      "news.noSplashScreenText",
+                      "admin.noSplashScreenText",
                       "No splash screen text configured yet.",
                     )}
                   </Typography>
@@ -1013,7 +1013,7 @@ const NewsPage: React.FC = () => {
               ) : (
                 <Typography variant="body2" color="text.secondary">
                   {t(
-                    "news.noAboutUsText",
+                    "admin.noAboutUsText",
                     "No information available yet. Please check back later.",
                   )}
                 </Typography>
